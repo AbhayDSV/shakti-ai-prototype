@@ -121,7 +121,7 @@ export const ValuationView = ({ app }) => {
         <Card title="Customer factors"><KV items={[['Bureau score', `${v.score} (simulated)`], ['Loan-to-value cap', `${Math.round(v.ltv * 100)}%`], ['Existing EMIs', `${inr(app.customer.existingEmi)} a month`], ['Share of income already used', `${Math.round(v.foir * 100)}%`], ['Suggested interest', `${v.rate}% a year`], ['Suggested tenure', `${v.tenure} months`]]} />
           <p className="callout">AI suggests the <b>{v.scenarios.find((s) => s.key === v.recommended).name}</b> scenario. {v.reason}</p></Card>
       </div>
-      <p className="note">Demonstration calculations only. These are not Shakti Finance underwriting rules.</p>
+      <p className="note">Demonstration calculations only. These are not Sakthi Finance underwriting rules.</p>
     </div>
   )
 }

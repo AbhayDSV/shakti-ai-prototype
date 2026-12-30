@@ -1,4 +1,4 @@
-# Shakti Finance – commercial vehicle loan prototype
+# Sakthi Finance – commercial vehicle loan prototype
 
 React front end only. There is no backend, database or external API. All people, documents, scores and calculations are dummy data.
 

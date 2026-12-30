@@ -41,7 +41,7 @@ function PaySheet({ m, tid, onClose }) {
   }, [stage]) // eslint-disable-line
   return (
     <div className="pay">
-      <header><button type="button" onClick={onClose} aria-label="Close payment"><X size={18} /></button><Logo size={24} /><span><b>Shakti Finance</b><small>EMI payment, demo only</small></span></header>
+      <header><button type="button" onClick={onClose} aria-label="Close payment"><X size={18} /></button><Logo size={24} /><span><b>Sakthi Finance</b><small>EMI payment, demo only</small></span></header>
       {stage === 'pick' && <><div className="pay-amt"><small>Amount to pay</small><strong>{inr(m.amount)}</strong><span>{m.dealId}, due {fmtDate(m.due)}</span></div>
         <div className="pay-m">{METHODS.map(([k, s, I]) => <label key={k} className={mode === k ? 'on' : ''}><input type="radio" name="pm" checked={mode === k} onChange={() => setMode(k)} /><I size={20} /><span><b>{k}</b><small>{s}</small></span></label>)}</div>
         <button type="button" className="pay-go" onClick={() => setStage('busy')}>Pay {inr(m.amount)}</button><p><ShieldCheck size={14} />Simulated. No money moves.</p></>}
@@ -82,11 +82,11 @@ export default function Phone({ threadId, compact }) {
         <div className="wa-status"><span>{fmtTime(Date.now())}</span><span>5G ▮▮▮ 86%</span></div>
         <header className="wa-h">
           <ArrowLeft size={20} /><div className="wa-av"><Logo size={36} /></div>
-          <div><b>Shakti Finance AI Assistant <BadgeCheck size={15} /></b><small>{typing ? 'typing…' : 'Official business account'}</small></div>
+          <div><b>Sakthi Finance AI Assistant <BadgeCheck size={15} /></b><small>{typing ? 'typing…' : 'Official business account'}</small></div>
           <Call size={18} /><MoreVertical size={18} />
         </header>
         <div className="wa-b" ref={body} aria-live="polite">
-          <p className="wa-note">Messages in this demo are simulated. Shakti Finance never asks for your OTP or PIN.</p>
+          <p className="wa-note">Messages in this demo are simulated. Sakthi Finance never asks for your OTP or PIN.</p>
           {t.messages.map((m) => {
             const d = fmtDate(m.at), sep = d !== day; day = d
             return (
@@ -97,7 +97,7 @@ export default function Phone({ threadId, compact }) {
                     {m.type === 'doc' && <DocBubble m={m} onOpen={setView} />}
                     {m.voice && <div className="wa-voice"><Play size={18} fill="currentColor" /><i>{Array.from({ length: 26 }, (_, i) => <u key={i} style={{ height: 4 + ((i * 7) % 13) }} />)}</i><small>0:0{m.voice}</small></div>}
                     {m.text && <p>{m.voice && <small className="wa-tr">Transcribed by AI</small>}{rich(m.text)}</p>}
-                    {m.type === 'paylink' && <button type="button" className="wa-link" disabled={m.paid || app?.deal?.nextDue !== m.due} onClick={() => setPay(m)}><span><b>Pay {inr(m.amount)}</b><small>pay.shaktifinance.example/{m.dealId}</small></span>{m.paid ? 'Paid' : 'Open'}</button>}
+                    {m.type === 'paylink' && <button type="button" className="wa-link" disabled={m.paid || app?.deal?.nextDue !== m.due} onClick={() => setPay(m)}><span><b>Pay {inr(m.amount)}</b><small>pay.sakthifinance.example/{m.dealId}</small></span>{m.paid ? 'Paid' : 'Open'}</button>}
                     <time>{fmtTime(m.at)}{m.from === 'customer' && (Date.now() - m.at < 700 ? <Check size={14} /> : <CheckCheck size={14} className="read" />)}</time>
                   </div>
                   {m.buttons && <div className="wa-btns">{m.buttons.map((b) => <button type="button" key={b.id} disabled={!!m.answered} className={m.answered === b.id ? 'picked' : ''} onClick={() => actions.press(t.id, m.id, b.id)}>{b.label}</button>)}</div>}

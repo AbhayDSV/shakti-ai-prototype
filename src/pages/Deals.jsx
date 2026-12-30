@@ -7,7 +7,7 @@ import { fmtDate, fmtMobile, inr, inrShort } from '../lib/format'
 import { go } from '../router'
 import { openPhone } from '../components/dock'
 
-const CHECKS = [['agreement', 'Loan agreement signed'], ['hypothecation', 'Hypothecation added to the RC'], ['insurance', 'Insurance endorsed to Shakti Finance'], ['mandate', 'Auto-debit mandate registered']]
+const CHECKS = [['agreement', 'Loan agreement signed'], ['hypothecation', 'Hypothecation added to the RC'], ['insurance', 'Insurance endorsed to Sakthi Finance'], ['mandate', 'Auto-debit mandate registered']]
 
 export default function Deals({ id }) {
   const s = useStore(), deals = s.apps.filter((a) => a.deal).sort((a, b) => b.deal.acceptedAt - a.deal.acceptedAt), app = deals.find((a) => a.id === id)

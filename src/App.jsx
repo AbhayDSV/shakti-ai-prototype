@@ -4,7 +4,7 @@ import { actions, nextStep, useStore } from './store'
 import { go, useRoute } from './router'
 import { openPhone, setDock, useDock } from './components/dock'
 import { Avatar, Btn, Plate, Stepper } from './components/ui'
-import { Logo } from './components/art'
+import logo from './assets/sakthi-logo.png'
 import Phone from './components/Phone'
 import { ago } from './lib/format'
 import Overview from './pages/Overview'
@@ -64,7 +64,7 @@ export default function App() {
   return (
     <div className={`app ${showDock ? 'docked' : ''}`}>
       <aside className={`side ${menu ? 'open' : ''}`}>
-        <div className="brand"><Logo /><div><b>Shakti Finance</b><small>Commercial vehicle loans</small></div></div>
+        <div className="brand"><img src={logo} alt="Sakthi Finance, since 1955" width="200" height="43" /><small>Commercial vehicle loan portal</small></div>
         <nav>{NAV.map(([k, l, I, , badge, group]) => { const b = badge?.(s); return <Fragment key={k}>{group && <h3>{group}</h3>}<a href={`#/${k}`} className={page === k ? 'on' : ''} aria-current={page === k ? 'page' : undefined}><I size={18} />{l}{b > 0 && <em>{b}</em>}</a></Fragment> })}</nav>
         <div className="side-f">{ask ? <div><p>Clear all demo activity and start again?</p><div className="row"><button type="button" onClick={() => { actions.reset(); setAsk(false); setDock(false); go('/') }}>Yes, reset</button><button type="button" onClick={() => setAsk(false)}>Cancel</button></div></div> : <button type="button" onClick={() => setAsk(true)}><RotateCcw size={15} />Reset demo</button>}<small>Prototype with dummy data</small></div>
       </aside>

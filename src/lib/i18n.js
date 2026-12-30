@@ -28,7 +28,7 @@ export const docLabel = (lang, k) => docs[lang][k]
 export const P = {
   en: {
     btn: { apply: 'Apply for a loan', eligibility: 'Check eligibility', documents: 'Required documents', rates: 'Interest rates', status: 'Application status', emi: 'EMI and payments', support: 'Contact support', own1: 'First owner', own2: 'Second owner', own3: 'Third owner or more', skip: 'Send later', create: 'Create Loan Application', accept: 'Accept Loan Offer', reject: 'Reject Loan Offer', rr_amount: 'Amount is too low', rr_rate: 'Interest is too high', rr_other: 'Found another lender', pay: 'Yes, Pay Now', due: 'Show Due Date', details: 'View Loan Details', payopen: 'Open payment link' },
-    welcome: () => 'Welcome to Shakti Finance! I am your AI assistant for used commercial vehicle loans. How can I help you today?',
+    welcome: () => 'Welcome to Sakthi Finance! I am your AI assistant for used commercial vehicle loans. How can I help you today?',
     start: () => 'Happy to help with a loan for your used commercial vehicle. I will ask a few questions and then collect your documents. It takes about 5 minutes.',
     name: () => 'What is your full name, as printed on your PAN card?',
     mobile: (n) => `Thank you, ${n}. Please share your 10-digit mobile number.`,
@@ -77,8 +77,8 @@ export const P = {
   },
   hin: {
     btn: { apply: 'Loan apply karein', eligibility: 'Eligibility dekhein', documents: 'Zaroori documents', rates: 'Byaj dar', status: 'Application status', emi: 'EMI aur payment', support: 'Support se baat karein', own1: 'Pehla owner', own2: 'Doosra owner', own3: 'Teesra ya zyada', skip: 'Baad mein bhejunga', create: 'Loan Application banayein', accept: 'Offer Accept karein', reject: 'Offer Reject karein', rr_amount: 'Amount kam hai', rr_rate: 'Byaj zyada hai', rr_other: 'Doosra lender mil gaya', pay: 'Haan, abhi pay karein', due: 'Due date dikhayein', details: 'Loan details dekhein', payopen: 'Payment link kholein' },
-    welcome: () => 'Namaste! Shakti Finance mein aapka swagat hai. Main used commercial vehicle loan ke liye aapka AI assistant hoon. Main aapki kya madad kar sakta hoon?',
-    start: () => 'Namaste! Shakti Finance mein aapka swagat hai. Main aapki used commercial vehicle loan application mein help kar sakta hoon. Pehle kuch sawaal, phir documents. Lagbhag 5 minute lagenge.',
+    welcome: () => 'Namaste! Sakthi Finance mein aapka swagat hai. Main used commercial vehicle loan ke liye aapka AI assistant hoon. Main aapki kya madad kar sakta hoon?',
+    start: () => 'Namaste! Sakthi Finance mein aapka swagat hai. Main aapki used commercial vehicle loan application mein help kar sakta hoon. Pehle kuch sawaal, phir documents. Lagbhag 5 minute lagenge.',
     name: () => 'Aapka poora naam kya hai, jaisa PAN card par likha hai?',
     mobile: (n) => `Dhanyavaad, ${n} ji. Apna 10 ank ka mobile number bhejiye.`,
     regNo: () => 'Gaadi ka registration number kya hai? Jaise TN 37 BX 4521.',

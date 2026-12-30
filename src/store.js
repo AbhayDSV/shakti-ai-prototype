@@ -9,7 +9,7 @@ import { inr } from './lib/format'
 
 const KEY = 'shakti-demo'
 const load = () => {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v === 3) return s } catch { /* start fresh */ }
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v === 4) return s } catch { /* start fresh */ }
   return seedState()
 }
 let state = load()

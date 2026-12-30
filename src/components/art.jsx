@@ -1,3 +1,5 @@
+import icon from '../assets/sakthi-icon.png'
+
 /* Line-art stand-ins for real photographs and scans. */
 export function TruckPhoto({ view = 'side', stamp }) {
   return (
@@ -18,6 +20,5 @@ export function TruckPhoto({ view = 'side', stamp }) {
   )
 }
 
-export const Logo = ({ size = 34 }) => (
-  <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#f5b81c" /><path d="M21 7h-7.5L8.5 16.5h6L12 25 23.5 13.5H17z" fill="#10264f" /></svg>
-)
+/** The official trident mark on a white tile. */
+export const Logo = ({ size = 34 }) => <span className="logo" style={{ width: size, height: size }}><img src={icon} alt="" /></span>

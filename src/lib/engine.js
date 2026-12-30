@@ -1,5 +1,5 @@
 /* Simulated AI engines. Everything here is deterministic demo logic – it is NOT
-   Shakti Finance underwriting policy and it calls no external service. */
+   Sakthi Finance underwriting policy and it calls no external service. */
 import { inr, fmtDate } from './format'
 
 export const DOCS = [
