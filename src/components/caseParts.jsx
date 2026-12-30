@@ -1,0 +1,126 @@
+import { useState } from 'react'
+import { Eye, FileX2, Lightbulb, ListChecks, ShieldAlert } from 'lucide-react'
+import { DOCS, docName, PARTS } from '../lib/engine'
+import { fmtDate, fmtDateTime, fmtMobile, inr, inrShort } from '../lib/format'
+import { Btn, Card, KV, Modal, Plate, Result, RiskMeter, Status } from './ui'
+import DocPreview from './DocPreview'
+import { TruckPhoto } from './art'
+
+export const CaseHead = ({ app, children }) => (
+  <div className="case-head">
+    <div><div className="row"><h1>{app.customer.name}</h1><Status s={app.status} /></div>
+      <p>{app.id}, applied {fmtDate(app.createdAt)}, credit officer {app.creditOfficer}</p></div>
+    <div className="case-r"><Plate no={app.vehicle.regNo} lg /><div className="ask"><small>Requested</small><b>{inr(app.requestedAmount)}</b></div>{children}</div>
+  </div>
+)
+
+export const CustomerInfo = ({ app }) => {
+  const c = app.customer, v = app.vehicle
+  return (
+    <div className="grid2">
+      <Card title="Customer"><KV items={[['Full name', c.name], ['Mobile', fmtMobile(c.mobile)], ['Location', c.city], ['Monthly income', inr(c.income)], ['Existing EMIs', inr(c.existingEmi)], ['PAN', app.docs.pan ? app.extracted.pan.number : 'Not received'], ['Aadhaar', app.docs.aadhaar ? app.extracted.aadhaar.number : 'Not received'], ['Bureau score', app.verification?.report ? `${app.extracted.bureau.score} (simulated)` : 'After verification']]} /></Card>
+      <Card title="Vehicle, as told by the customer"><KV items={[['Registration', <Plate key="p" no={v.regNo} />], ['Type', v.type], ['Make and model', v.model], ['Manufacturing year', v.year], ['Ownership', v.ownership], ['Kilometres', v.kms.toLocaleString('en-IN')], ['Loan requested', inr(app.requestedAmount)]]} /></Card>
+      {app.clarifications.length > 0 && <Card title="Clarifications from the customer" className="span2">{app.clarifications.map((q, i) => <div className="qa" key={i}><p>{q.question}</p><b>“{q.reply}”</b><small>{fmtDateTime(q.at)}</small></div>)}</Card>}
+    </div>
+  )
+}
+
+export function DocGrid({ app }) {
+  const [open, setOpen] = useState(null)
+  return (
+    <>
+      <div className="doc-grid">{DOCS.map((d) => {
+        const doc = app.docs[d.key], r = app.verification?.report?.docs.find((x) => x.key === d.key)
+        return doc ? (
+          <button type="button" key={d.key} className="doc-card" onClick={() => setOpen(d.key)}>
+            <DocPreview k={d.key} data={app.extracted[d.key]} image={doc.image} mini />
+            <div><b>{d.name}</b><small>{doc.file}, {doc.size}</small>{r ? <Result r={r.result} /> : <span className="muted">Not checked yet</span>}</div><Eye size={16} />
+          </button>
+        ) : <div key={d.key} className="doc-card missing"><FileX2 size={22} /><div><b>{d.name}</b><small>Not received</small></div></div>
+      })}</div>
+      {open && <Modal title={docName(open)} onClose={() => setOpen(null)}><DocPreview k={open} data={app.extracted[open]} image={app.docs[open].image} /></Modal>}
+    </>
+  )
+}
+
+export function Report({ app }) {
+  const r = app.verification.report
+  return (
+    <div className="stack">
+      <div className="grid3w">
+        <Card title="Overall result"><div className="stack-s"><Result r={r.overall} /><p>{r.summary}</p><small className="muted">Completed {fmtDateTime(r.completedAt)}</small></div></Card>
+        <Card title="Risk score"><RiskMeter score={r.riskScore} band={r.riskBand} /></Card>
+        <Card title="Checks"><div className="counts">{['verified', 'warning', 'failed'].map((k) => <div key={k}><strong>{r.checks.filter((c) => c.result === k).length}</strong><Result r={k} /></div>)}</div></Card>
+      </div>
+      <Card title="Cross-checks" sub="The same fact compared across the customer’s answers, documents and a dummy Parivahan-style registry." flush>
+        <div className="scroll"><table className="tbl checks"><thead><tr><th>Field</th><th>What each source says</th><th>Result</th><th>Finding</th></tr></thead>
+          <tbody>{r.checks.map((c) => <tr key={c.field}><td><b>{c.field}</b><small>{c.group}</small></td><td><div className="src">{c.sources.map(([s, v]) => <span key={s} className={c.result !== 'verified' && c.sources.length > 1 && String(v) !== String(c.sources.at(-1)[1]) ? 'off' : ''}><small>{s}</small>{v}</span>)}</div></td><td><Result r={c.result} /></td><td>{c.note}</td></tr>)}</tbody></table></div>
+      </Card>
+      <Card title="Document by document" flush>
+        <div className="scroll"><table className="tbl"><thead><tr><th>Document</th><th>Extracted information</th><th>Result</th><th>Issues</th></tr></thead>
+          <tbody>{r.docs.map((d) => <tr key={d.key}><td><b>{docName(d.key)}</b></td><td><div className="src">{d.extracted.map(([k, v]) => <span key={k}><small>{k}</small>{v}</span>)}</div></td><td><Result r={d.result} /></td><td>{d.issues.length ? d.issues.map((i) => <p key={i}>{i}</p>) : 'None'}</td></tr>)}
+            {r.missing.map((k) => <tr key={k}><td><b>{docName(k)}</b></td><td className="muted">Nothing to read</td><td><span className="result bad"><FileX2 size={15} />Missing</span></td><td>Not submitted by the customer.</td></tr>)}</tbody></table></div>
+      </Card>
+      <div className="grid3">
+        <Card title={<><ShieldAlert size={17} />Risk indicators</>}>{r.risks.length ? <ul className="list">{r.risks.map((x) => <li key={x.text}><em className={`tag ${x.level === 'High' ? 'bad' : 'warn'}`}>{x.level}</em>{x.text}</li>)}</ul> : <p>No risk indicators found.</p>}</Card>
+        <Card title={<><Lightbulb size={17} />AI observations</>}><ul className="list dot">{r.observations.map((x) => <li key={x}>{x}</li>)}</ul></Card>
+        <Card title={<><ListChecks size={17} />Recommended actions</>}><ul className="list dot">{[...new Set(r.actions)].map((x) => <li key={x}>{x}</li>)}</ul></Card>
+      </div>
+    </div>
+  )
+}
+
+export const PHOTO_SLOTS = [['front', 'Front'], ['side', 'Side'], ['engine', 'Engine bay'], ['odometer', 'Odometer']]
+const RT = { Excellent: 'good', Good: 'good', Fair: 'warn', Poor: 'bad' }
+export function InspectionReport({ app }) {
+  const i = app.inspection, f = i.form
+  return (
+    <div className="grid2">
+      <Card title="Vehicle found on site" sub={`${i.officer}, ${fmtDateTime(i.submittedAt)}`}><KV items={[['Registration', <Plate key="p" no={f.regNo} />], ['Model', f.model], ['Year on chassis plate', f.year], ['Category', f.category], ['Odometer', `${f.kms.toLocaleString('en-IN')} km`], ['Accident history', f.accident + (f.accidentNote ? `: ${f.accidentNote}` : '')]]} /></Card>
+      <Card title="Condition ratings"><ul className="ratings">{[...PARTS, ['overall', 'Overall condition']].map(([k, l]) => <li key={k}><span>{l}{f.observations[k] && <small>{f.observations[k]}</small>}</span><em className={`tag ${RT[f.ratings[k]]}`}>{f.ratings[k]}</em></li>)}</ul></Card>
+      <Card title="Photographs" className="span2"><div className="photos">{PHOTO_SLOTS.filter(([k]) => f.photos[k]).map(([k, l]) => <figure key={k}>{f.photos[k] === 'sample' ? <TruckPhoto view={k} stamp={`${f.regNo}  ${fmtDate(i.submittedAt)}`} /> : <img src={f.photos[k]} alt={`${l} view`} />}<figcaption>{l}</figcaption></figure>)}</div>{f.remarks && <p className="remark"><b>Officer’s remarks:</b> {f.remarks}</p>}</Card>
+    </div>
+  )
+}
+
+export function Breakdown({ v }) {
+  const max = v.base * 1.08
+  const rows = [{ label: 'Market value before inspection', detail: `${v.age} years old`, amount: v.base, total: true }, ...v.adj, { label: 'Estimated current market value', amount: v.value, total: true }]
+  let run = 0
+  return (
+    <div className="bridge">{rows.map((r) => {
+      const from = r.total ? 0 : Math.min(run, run + r.amount), w = Math.abs(r.amount)
+      run = r.total ? r.amount : run + r.amount
+      return <div key={r.label} className={r.total ? 'tot' : ''} title={`${r.label}: ${inr(r.amount)}`}><span>{r.label}<small>{r.detail}</small></span><div><i className={r.total ? '' : r.amount < 0 ? 'neg' : 'pos'} style={{ left: `${(from / max) * 100}%`, width: `${Math.max(0.4, (w / max) * 100)}%` }} /></div><b>{r.total ? inr(r.amount) : r.amount === 0 ? 'No change' : `${r.amount > 0 ? '+' : '−'}${inr(Math.abs(r.amount))}`}</b></div>
+    })}</div>
+  )
+}
+export function Scenarios({ v, value, onPick }) {
+  return (
+    <div className="scen">{v.scenarios.map((s) => {
+      const El = onPick ? 'button' : 'div'
+      return (
+        <El key={s.key} type={onPick ? 'button' : undefined} className={`scen-c ${value === s.key ? 'on' : ''}`} onClick={onPick ? () => onPick(s) : undefined} aria-pressed={onPick ? value === s.key : undefined}>
+          <header><b>{s.name} scenario</b>{v.recommended === s.key && <em>AI suggests</em>}</header>
+          <strong>{inr(s.amount)}</strong><p className="muted">EMI about {inr(s.emi)} for {v.tenure} months, {Math.round(s.ltv * 100)}% of vehicle value</p>
+          <p>{s.why}</p><dl>{s.inputs.map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl>
+        </El>
+      )
+    })}</div>
+  )
+}
+export const ValuationView = ({ app }) => {
+  const v = app.valuation.result
+  return (
+    <div className="stack">
+      <Scenarios v={v} />
+      <div className="grid2">
+        <Card title="How the vehicle value was reached"><Breakdown v={v} /></Card>
+        <Card title="Customer factors"><KV items={[['Bureau score', `${v.score} (simulated)`], ['Loan-to-value cap', `${Math.round(v.ltv * 100)}%`], ['Existing EMIs', `${inr(app.customer.existingEmi)} a month`], ['Share of income already used', `${Math.round(v.foir * 100)}%`], ['Suggested interest', `${v.rate}% a year`], ['Suggested tenure', `${v.tenure} months`]]} />
+          <p className="callout">AI suggests the <b>{v.scenarios.find((s) => s.key === v.recommended).name}</b> scenario. {v.reason}</p></Card>
+      </div>
+      <p className="note">Demonstration calculations only. These are not Shakti Finance underwriting rules.</p>
+    </div>
+  )
+}
+export { inrShort, Btn }
