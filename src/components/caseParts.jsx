@@ -1,25 +1,27 @@
 import { useState } from 'react'
-import { Eye, FileX2, Lightbulb, ListChecks, ShieldAlert } from 'lucide-react'
+import { Car, Eye, FileX2, Gauge, Lightbulb, ListChecks, Scale, ShieldAlert, ShieldCheck, TrendingDown, UserRound } from 'lucide-react'
 import { DOCS, docName, PARTS } from '../lib/engine'
 import { fmtDate, fmtDateTime, fmtMobile, inr, inrShort } from '../lib/format'
-import { Btn, Card, KV, Modal, Plate, Result, RiskMeter, Status } from './ui'
+import { Avatar, Btn, Card, KV, Modal, Plate, Result, RiskMeter, Status } from './ui'
 import DocPreview from './DocPreview'
 import { TruckPhoto } from './art'
 
-export const CaseHead = ({ app, children }) => (
-  <div className="case-head">
-    <div><div className="row"><h1>{app.customer.name}</h1><Status s={app.status} /></div>
-      <p>{app.id}, applied {fmtDate(app.createdAt)}, credit officer {app.creditOfficer}</p></div>
-    <div className="case-r"><Plate no={app.vehicle.regNo} lg /><div className="ask"><small>Requested</small><b>{inr(app.requestedAmount)}</b></div>{children}</div>
-  </div>
-)
+export const CaseHead = ({ app }) => {
+  const r = app.verification?.report
+  return (
+    <section className="case">
+      <div className="case-top"><Avatar name={app.customer.name} size={54} /><div><div className="row"><h1>{app.customer.name}</h1><Status s={app.status} /></div><p>{app.id}, {fmtMobile(app.customer.mobile)}, {app.customer.city}</p></div><Plate no={app.vehicle.regNo} lg /></div>
+      <dl className="facts">{[['Loan requested', inr(app.requestedAmount)], ['Vehicle', app.vehicle.model], ['Applied', fmtDate(app.createdAt)], ['Risk score', r ? `${r.riskScore} of 100` : 'Not ready'], ['Credit officer', app.creditOfficer]].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+    </section>
+  )
+}
 
 export const CustomerInfo = ({ app }) => {
   const c = app.customer, v = app.vehicle
   return (
     <div className="grid2">
-      <Card title="Customer"><KV items={[['Full name', c.name], ['Mobile', fmtMobile(c.mobile)], ['Location', c.city], ['Monthly income', inr(c.income)], ['Existing EMIs', inr(c.existingEmi)], ['PAN', app.docs.pan ? app.extracted.pan.number : 'Not received'], ['Aadhaar', app.docs.aadhaar ? app.extracted.aadhaar.number : 'Not received'], ['Bureau score', app.verification?.report ? `${app.extracted.bureau.score} (simulated)` : 'After verification']]} /></Card>
-      <Card title="Vehicle, as told by the customer"><KV items={[['Registration', <Plate key="p" no={v.regNo} />], ['Type', v.type], ['Make and model', v.model], ['Manufacturing year', v.year], ['Ownership', v.ownership], ['Kilometres', v.kms.toLocaleString('en-IN')], ['Loan requested', inr(app.requestedAmount)]]} /></Card>
+      <Card title={<><UserRound size={18} />Customer</>}><KV items={[['Full name', c.name], ['Mobile', fmtMobile(c.mobile)], ['Location', c.city], ['Monthly income', inr(c.income)], ['Existing EMIs', inr(c.existingEmi)], ['PAN', app.docs.pan ? app.extracted.pan.number : 'Not received'], ['Aadhaar', app.docs.aadhaar ? app.extracted.aadhaar.number : 'Not received'], ['Bureau score', app.verification?.report ? `${app.extracted.bureau.score} (simulated)` : 'After verification']]} /></Card>
+      <Card title={<><Car size={18} />Vehicle, as told by the customer</>}><KV items={[['Registration', <Plate key="p" no={v.regNo} />], ['Type', v.type], ['Make and model', v.model], ['Manufacturing year', v.year], ['Ownership', v.ownership], ['Kilometres', v.kms.toLocaleString('en-IN')], ['Loan requested', inr(app.requestedAmount)]]} /></Card>
       {app.clarifications.length > 0 && <Card title="Clarifications from the customer" className="span2">{app.clarifications.map((q, i) => <div className="qa" key={i}><p>{q.question}</p><b>“{q.reply}”</b><small>{fmtDateTime(q.at)}</small></div>)}</Card>}
     </div>
   )
@@ -48,7 +50,7 @@ export function Report({ app }) {
   return (
     <div className="stack">
       <div className="grid3w">
-        <Card title="Overall result"><div className="stack-s"><Result r={r.overall} /><p>{r.summary}</p><small className="muted">Completed {fmtDateTime(r.completedAt)}</small></div></Card>
+        <section className={`verdict ${r.overall}`}><span className="ico">{r.overall === 'verified' ? <ShieldCheck size={24} /> : <ShieldAlert size={24} />}</span><div><Result r={r.overall} /><h2>{r.summary}</h2><small>Completed {fmtDateTime(r.completedAt)}</small></div></section>
         <Card title="Risk score"><RiskMeter score={r.riskScore} band={r.riskBand} /></Card>
         <Card title="Checks"><div className="counts">{['verified', 'warning', 'failed'].map((k) => <div key={k}><strong>{r.checks.filter((c) => c.result === k).length}</strong><Result r={k} /></div>)}</div></Card>
       </div>
@@ -101,8 +103,8 @@ export function Scenarios({ v, value, onPick }) {
       const El = onPick ? 'button' : 'div'
       return (
         <El key={s.key} type={onPick ? 'button' : undefined} className={`scen-c ${value === s.key ? 'on' : ''}`} onClick={onPick ? () => onPick(s) : undefined} aria-pressed={onPick ? value === s.key : undefined}>
-          <header><b>{s.name} scenario</b>{v.recommended === s.key && <em>AI suggests</em>}</header>
-          <strong>{inr(s.amount)}</strong><p className="muted">EMI about {inr(s.emi)} for {v.tenure} months, {Math.round(s.ltv * 100)}% of vehicle value</p>
+          <header><span className={`ico ${s.key}`}>{s.key === 'safe' ? <ShieldCheck size={19} /> : s.key === 'medium' ? <Scale size={19} /> : <TrendingDown size={19} />}</span><b>{s.name} scenario</b>{v.recommended === s.key && <em>AI suggests</em>}</header>
+          <strong>{inr(s.amount)}</strong><div className="ltv"><div><i style={{ width: `${Math.min(100, s.ltv * 100)}%` }} /></div><small>{Math.round(s.ltv * 100)}% of vehicle value</small></div><p className="muted">EMI about <b>{inr(s.emi)}</b> for {v.tenure} months</p>
           <p>{s.why}</p><dl>{s.inputs.map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl>
         </El>
       )
@@ -115,7 +117,7 @@ export const ValuationView = ({ app }) => {
     <div className="stack">
       <Scenarios v={v} />
       <div className="grid2">
-        <Card title="How the vehicle value was reached"><Breakdown v={v} /></Card>
+        <Card title={<><Gauge size={18} />How the vehicle value was reached</>}><Breakdown v={v} /></Card>
         <Card title="Customer factors"><KV items={[['Bureau score', `${v.score} (simulated)`], ['Loan-to-value cap', `${Math.round(v.ltv * 100)}%`], ['Existing EMIs', `${inr(app.customer.existingEmi)} a month`], ['Share of income already used', `${Math.round(v.foir * 100)}%`], ['Suggested interest', `${v.rate}% a year`], ['Suggested tenure', `${v.tenure} months`]]} />
           <p className="callout">AI suggests the <b>{v.scenarios.find((s) => s.key === v.recommended).name}</b> scenario. {v.reason}</p></Card>
       </div>

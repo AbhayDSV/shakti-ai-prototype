@@ -68,10 +68,23 @@ export function Stepper({ app }) {
 export const Timeline = ({ app }) => (
   <ol className="timeline">{[...app.timeline].reverse().map((e, i) => <li key={i}><b>{e.text}</b><span>{e.actor}, {fmtDateTime(e.at)}</span></li>)}</ol>
 )
+const initials = (n) => (n || '?').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()
+export const Avatar = ({ name, size = 38 }) => <span className={`avatar a${[...(name || '')].reduce((t, c) => t + c.charCodeAt(0), 0) % 4}`} style={{ '--s': `${size}px` }} aria-hidden="true">{initials(name)}</span>
+
+export const Kpi = ({ icon: I, tone = 'blue', label, value, note, onClick }) => {
+  const El = onClick ? 'button' : 'div'
+  return <El type={onClick ? 'button' : undefined} className="kpi" onClick={onClick}><span className={`ico ${tone}`}><I size={21} /></span><span className="kpi-t"><span>{label}</span><strong>{value}</strong><small>{note}</small></span></El>
+}
+/** Progress ring, one hue. */
+export const Ring = ({ pct, children, size = 104 }) => (
+  <div className="ring" style={{ width: size, height: size }}><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="43" /><circle cx="50" cy="50" r="43" className="v" pathLength="100" strokeDasharray={`${pct} 100`} style={pct ? undefined : { display: 'none' }} /></svg><div>{children}</div></div>
+)
 export const RiskMeter = ({ score, band }) => {
   const tone = band === 'Low' ? 'good' : band === 'Moderate' ? 'warn' : 'bad'
   return (
-    <div className="risk"><div><strong>{score}</strong><span>of 100</span><em className={`status ${tone}`}><i />{band} risk</em></div>
-      <div className="risk-bar" role="img" aria-label={`Risk score ${score} of 100`}><i className={tone} style={{ width: `${score}%` }} /></div></div>
+    <div className="gauge" role="img" aria-label={`Risk score ${score} of 100, ${band} risk`}>
+      <svg viewBox="0 0 120 68"><path d="M12 60a48 48 0 0 1 96 0" /><path d="M12 60a48 48 0 0 1 96 0" className={tone} pathLength="100" strokeDasharray={`${score} 100`} /></svg>
+      <div><strong>{score}</strong><small>of 100</small></div><em className={`status ${tone}`}><i />{band} risk</em>
+    </div>
   )
 }

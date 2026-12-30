@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Check, Loader2, MessageCircleQuestion, FileQuestion, ScanSearch, Send, Circle } from 'lucide-react'
 import { actions, useStore, VERIFY_STEP, verifyDuration } from '../store'
-import { Btn, Card, Empty, PageHead, Plate, Result, useNow } from '../components/ui'
+import { Avatar, Btn, Card, Empty, PageHead, Plate, Result, useNow } from '../components/ui'
 import { CaseHead, DocGrid, Report } from '../components/caseParts'
 import { docName } from '../lib/engine'
 import { go } from '../router'
 
 export const Queue = ({ apps, current, to, meta, empty }) => (
-  <Card title={`Cases (${apps.length})`} flush className="queue">{apps.length ? <ul className="rows">{apps.map((a) => <li key={a.id}><button type="button" className={a.id === current ? 'on' : ''} onClick={() => go(`${to}/${a.id}`)}><span><b>{a.customer.name}</b><small>{a.id}</small><Plate no={a.vehicle.regNo} /></span>{meta(a)}</button></li>)}</ul> : <p className="pad muted">{empty}</p>}</Card>
+  <Card title={`Cases (${apps.length})`} flush className="queue">{apps.length ? <ul className="rows">{apps.map((a) => <li key={a.id}><button type="button" className={a.id === current ? 'on' : ''} onClick={() => go(`${to}/${a.id}`)}><Avatar name={a.customer.name} size={36} /><span><b>{a.customer.name}</b><small>{a.id}</small><span className="q-m"><Plate no={a.vehicle.regNo} />{meta(a)}</span></span></button></li>)}</ul> : <p className="pad muted">{empty}</p>}</Card>
 )
 
 function Running({ app }) {

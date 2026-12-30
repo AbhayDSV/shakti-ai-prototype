@@ -16,7 +16,7 @@ export function HBars({ rows, format = (v) => v, onPick }) {
 export function Columns({ rows, format, label }) {
   const [hot, setHot] = useState(null)
   const W = 520, H = 210, B = 26, L = 46, max = niceMax(Math.max(...rows.map((r) => r.value)))
-  const slot = (W - L) / rows.length, w = Math.min(34, slot * 0.55), y = (v) => H - B - (v / max) * (H - B - 22)
+  const slot = (W - L) / rows.length, w = Math.min(44, slot * 0.56), y = (v) => H - B - (v / max) * (H - B - 22)
   return (
     <div className="chart">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${label}: ${rows.map((r) => `${r.label} ${format(r.value)}`).join(', ')}`}>
