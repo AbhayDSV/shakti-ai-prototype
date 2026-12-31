@@ -50,7 +50,8 @@ function FinalDecision({ app }) {
         <Field label="Tenure"><select value={tenure} onChange={(e) => setTenure(+e.target.value)}>{[12, 24, 36, 48].map((x) => <option key={x} value={x}>{x} months</option>)}</select></Field>
         <Field label="Payment"><select value={freq} onChange={(e) => setFreq(e.target.value)}><option>Monthly</option><option>Quarterly</option></select></Field>
       </div>
-      {over && <p className="callout warn">This is above all three scenarios. Add remarks to explain why.</p>}
+      {over && <p className="callout warn">This is above the worst-case limit of {inr(max)}. Add remarks to explain why.</p>}
+      {!over && pick === 'worst' && <p className="callout warn">This is the most we can push for this case. There is no safety margin if the vehicle value or income falls.</p>}
       <div className="form cols2"><Field label={over ? 'Approval remarks (required)' : 'Approval remarks (optional)'}><input value={remarks} onChange={(e) => setRemarks(e.target.value)} /></Field>
         <div className="emi-box"><span>{freq === 'Monthly' ? 'Monthly EMI' : 'Quarterly instalment'}</span><strong>{ok || over ? inr(emiOf(amount || 0, rate || 1, tenure, freq)) : '–'}</strong><small>{Math.round((amount / v.value) * 100)}% of vehicle value</small></div></div>
       <div className="row end"><Btn icon={XCircle} onClick={() => setRej(true)}>Reject</Btn><Btn kind="primary" icon={Send} disabled={!ok} onClick={() => actions.generateOffer(app.id, { amount, rate, tenure, frequency: freq, scenario: pick, remarks })}>Generate offer and send on WhatsApp</Btn></div>

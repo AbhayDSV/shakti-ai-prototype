@@ -119,7 +119,7 @@ export function seedState() {
   const now = Date.now()
   const built = SPECS.map((p, i) => build(p, i, now))
   return {
-    v: 4, seq: 1000, leadSeq: 1248, dealSeq: 5311, scenario: 'mismatch', focusId: null, threadId: 't-live-1', persona: 1,
+    v: 5, seq: 1000, leadSeq: 1248, dealSeq: 5311, scenario: 'mismatch', focusId: null, threadId: 't-live-1', persona: 1,
     apps: built.map((b) => b.app),
     threads: [newThread('t-live-1', 0), ...built.map((b) => b.thread)],
     notifications: [

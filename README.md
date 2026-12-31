@@ -16,7 +16,7 @@ The yellow button at the top always shows the next step.
 2. **AI Document Verification** – starts by itself. The default documents contain a PAN/Aadhaar name mismatch and a 2015/2016 year mismatch.
 3. **Credit Officer** – review the report, then approve and assign an investigating officer.
 4. **Vehicle Inspection** – use *Fill with sample data* or complete the form, then submit.
-5. **AI Loan Valuation** – three scenarios appear after a few seconds.
+5. **AI Loan Valuation** – three scenarios appear after a few seconds, in rising order: Safe (comfortable to lend), Medium (can extend to) and Worst-Case (the most we can push).
 6. **Credit Officer** – choose or change the amount, then send the offer.
 7. **Customer phone** – accept or reject. Rejecting opens the follow-up and revised-offer path.
 8. **Deal Management** – complete documents and disburse, then send an EMI reminder and pay it on the phone.

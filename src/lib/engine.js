@@ -248,16 +248,18 @@ export function runValuation(app) {
     }
   }
   const scenarios = [
-    scenario('safe', 'Safe', 0, 0, 0, 'Assumes the vehicle and income hold as inspected and declared, within the normal loan-to-value cap.'),
-    scenario('medium', 'Medium', 0.06, 0.05, 0.1, 'Allows for a 6% fall in resale value and 10% lower income, with a tighter loan-to-value cap.'),
-    scenario('worst', 'Worst-Case', 0.18, 0.12, 0.2, 'Stress test: a distress sale at 18% below value and 20% lower income.'),
+    // Rising order: what we can lend safely, how far we can extend, and the most we can push.
+    scenario('safe', 'Safe', 0.18, 0.12, 0.2, 'We can lend this comfortably. It stays covered even if the vehicle sells 18% below value and income drops 20%.'),
+    scenario('medium', 'Medium', 0.06, 0.05, 0.1, 'We can extend up to this. It still leaves room for a 6% fall in vehicle value and 10% lower income.'),
+    scenario('worst', 'Worst-Case', 0, 0, 0, 'The most we can push. It leaves no margin and works only if the vehicle value and income hold exactly as reported.'),
   ]
-  const recommended = fails || score < 650 ? 'worst' : score >= 750 && !warns ? 'safe' : 'medium'
+  // The upper limit is never suggested automatically; going that far is the credit officer's call.
+  const recommended = fails || score < 650 ? 'safe' : 'medium'
   return {
     completedAt: Date.now(), age, base, adj, value, ltv, rate, tenure, score, scenarios, recommended,
     foir: c.existingEmi / c.income,
-    reason: recommended === 'safe' ? 'Clean documents and a strong bureau score support the highest amount.'
-      : recommended === 'medium' ? 'The profile is acceptable, but open document points or a mid-range bureau score call for some margin.'
-      : 'Failed checks or a weak bureau score mean only the stress-tested amount is defensible.',
+    reason: recommended === 'safe' ? 'Failed checks or a weak bureau score mean we should stay at the safe amount.'
+      : warns ? 'The profile is acceptable, so we can extend beyond the safe amount, but open document points leave no case for pushing to the limit.'
+      : 'Clean documents and a good bureau score support extending beyond the safe amount.',
   }
 }

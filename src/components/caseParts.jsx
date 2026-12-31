@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Car, Eye, FileX2, Gauge, Lightbulb, ListChecks, Scale, ShieldAlert, ShieldCheck, TrendingDown, UserRound } from 'lucide-react'
+import { Car, Eye, FileX2, Gauge, Lightbulb, ListChecks, Scale, ShieldAlert, ShieldCheck, TriangleAlert, UserRound } from 'lucide-react'
 import { DOCS, docName, PARTS } from '../lib/engine'
 import { fmtDate, fmtDateTime, fmtMobile, inr, inrShort } from '../lib/format'
 import { Avatar, Btn, Card, KV, Modal, Plate, Result, RiskMeter, Status } from './ui'
@@ -103,8 +103,8 @@ export function Scenarios({ v, value, onPick }) {
       const El = onPick ? 'button' : 'div'
       return (
         <El key={s.key} type={onPick ? 'button' : undefined} className={`scen-c ${value === s.key ? 'on' : ''}`} onClick={onPick ? () => onPick(s) : undefined} aria-pressed={onPick ? value === s.key : undefined}>
-          <header><span className={`ico ${s.key}`}>{s.key === 'safe' ? <ShieldCheck size={19} /> : s.key === 'medium' ? <Scale size={19} /> : <TrendingDown size={19} />}</span><b>{s.name} scenario</b>{v.recommended === s.key && <em>AI suggests</em>}</header>
-          <strong>{inr(s.amount)}</strong><div className="ltv"><div><i style={{ width: `${Math.min(100, s.ltv * 100)}%` }} /></div><small>{Math.round(s.ltv * 100)}% of vehicle value</small></div><p className="muted">EMI about <b>{inr(s.emi)}</b> for {v.tenure} months</p>
+          <header><span className={`ico ${s.key}`}>{s.key === 'safe' ? <ShieldCheck size={19} /> : s.key === 'medium' ? <Scale size={19} /> : <TriangleAlert size={19} />}</span><b>{s.name} scenario</b>{v.recommended === s.key && <em>AI suggests</em>}</header>
+          <small>{{ safe: 'Safe to lend', medium: 'Can extend up to', worst: 'Maximum we can push' }[s.key]}</small><strong>{inr(s.amount)}</strong><div className="ltv"><div><i style={{ width: `${Math.min(100, s.ltv * 100)}%` }} /></div><small>{Math.round(s.ltv * 100)}% of vehicle value</small></div><p className="muted">EMI about <b>{inr(s.emi)}</b> for {v.tenure} months</p>
           <p>{s.why}</p><dl>{s.inputs.map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl>
         </El>
       )
