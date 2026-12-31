@@ -6,6 +6,7 @@ import { DOCS, docName, simulateExtraction, buildReport, runValuation, inferType
 import * as bot from './lib/bot'
 import { docLabel, questionFor, reasonIn } from './lib/i18n'
 import { inr } from './lib/format'
+import { conclude } from './lib/inspectAI'
 
 const KEY = 'shakti-demo'
 const load = () => {
@@ -159,6 +160,7 @@ export const actions = {
     a.valuation = { startedAt: Date.now(), result: null }
     a.status = 'AI Valuation'
     d.log(a, a.inspection.officer, 'Vehicle inspection report submitted')
+    if (form.ai) { const c = conclude(form); d.log(a, 'AI engine', `Inspection findings attached: ${c.risks.length} possible issue(s), ${c.high} high risk`) }
     d.notify({ to: a.creditOfficer, text: `Inspection report is in for ${a.vehicle.regNo}. AI valuation is running.`, appId: id, route: `/valuation/${id}` })
   }),
   generateOffer: (id, o) => act((d) => {

@@ -1,6 +1,7 @@
 /* Dummy portfolio. Dates are relative to today so the demo never looks stale. All people are fictional. */
 import { DOCS, simulateExtraction, buildReport, runValuation, inferType, emiOf, firstDueDate, addMonths } from '../lib/engine'
 import { P } from '../lib/i18n'
+import { analyse } from '../lib/inspectAI'
 
 export const CREDIT_OFFICERS = ['Priya Raman', 'Karthik Subramanian', 'Neha Kulkarni']
 export const INSPECTORS = ['Murugan Velu', 'Imran Sheikh', 'Ravi Teja']
@@ -16,7 +17,7 @@ const SPECS = [
   { n: 'Ramesh Babu Naidu', m: '9000062290', r: 'AP 16 TC 6229', v: 'Ashok Leyland 3118', y: 2016, o: own2, k: 610000, a: 900000, i: 118000, e: 14000, c: 'Vijayawada, Andhra Pradesh', l: 'en', s: 'mismatch', d: 1.6, st: 'Pending Credit Review' },
   { n: 'Suresh Kumar', m: '9000047756', r: 'RJ 14 GH 4775', v: 'Tata LPT 1613', y: 2013, o: own3, k: 890000, a: 700000, i: 70000, e: 22000, c: 'Jaipur, Rajasthan', l: 'hin', s: 'risk', d: 2.1, st: 'Pending Credit Review' },
   { n: 'Gurmeet Kaur Dhillon', m: '9000019935', r: 'PB 10 HK 1993', v: 'Tata Signa 4018', y: 2019, o: own1, k: 455000, a: 1600000, i: 210000, e: 28000, c: 'Ludhiana, Punjab', l: 'en', s: 'clean', d: 3.2, st: 'Inspection Pending' },
-  { n: 'Velmurugan Selvaraj', m: '9000027741', r: 'TN 58 BK 2774', v: 'Ashok Leyland 2518', y: 2015, o: own2, k: 702000, a: 750000, i: 92000, e: 8000, c: 'Madurai, Tamil Nadu', l: 'ta', s: 'mismatch', d: 4.5, st: 'Final Decision Pending', f: { ...G, body: 'Fair' }, acc: 'Minor' },
+  { n: 'Velmurugan Selvaraj', m: '9000027741', r: 'TN 58 BK 2774', v: 'Ashok Leyland 2518', y: 2015, o: own2, k: 702000, a: 750000, i: 92000, e: 8000, c: 'Madurai, Tamil Nadu', l: 'ta', s: 'mismatch', d: 4.5, st: 'Final Decision Pending', f: { ...G, body: 'Fair' }, acc: 'Minor', ph: { front: 'damage', engine: 'damage' }, desc: 'Oil leakage near the sump. Engine starts from cold.', chk: { 'oilLeak-0': 'Problem', 'oilLeak-1': 'OK' } },
   { n: 'Farhan Qureshi', m: '9000083362', r: 'UP 32 LN 8336', v: 'Eicher Pro 1110', y: 2020, o: own1, k: 198000, a: 850000, i: 98000, e: 6000, c: 'Lucknow, Uttar Pradesh', l: 'hin', s: 'clean', d: 6, st: 'Customer Decision Pending', f: { ...G, engine: 'Excellent', tyres: 'Good' }, acc: 'None' },
   { n: 'Prakash Gowda', m: '9000075518', r: 'KA 05 MJ 7551', v: 'Tata Ace Gold', y: 2018, o: own2, k: 176000, a: 350000, i: 48000, e: 4000, c: 'Mysuru, Karnataka', l: 'en', s: 'clean', d: 9, st: 'Loan Offer Rejected', f: { ...G, tyres: 'Poor' }, acc: 'Minor' },
   { n: 'Dinesh Yadav', m: '9000090146', r: 'HR 55 AB 9014', v: 'Tata LPT 2518', y: 2012, o: own3, k: 1040000, a: 900000, i: 65000, e: 24000, c: 'Gurugram, Haryana', l: 'hin', s: 'risk', d: 11, st: 'Application Rejected' },
@@ -72,7 +73,8 @@ function build(p, idx, now) {
     log(at(0.25), co, `Approved for inspection. Assigned to ${io}`); msg(at(0.25), 'bot', pack.inspect(io, p.r))
   }
   if (level >= 5) {
-    app.inspection.form = { regNo: p.r, model: p.v, year: app.extracted.rc.year, category: vehicle.type, kms: p.k + 2100, ratings: p.f, accident: p.acc, accidentNote: p.acc === 'Minor' ? 'Front bumper replaced, no structural repair.' : '', observations: { tyres: 'Two rear tyres need replacement within three months.' }, photos: { front: 'sample', side: 'sample', engine: 'sample', odometer: 'sample' }, remarks: 'Vehicle is in regular commercial use and was started from cold without trouble.' }
+    app.inspection.form = { regNo: p.r, model: p.v, year: app.extracted.rc.year, category: vehicle.type, kms: p.k + 2100, ratings: p.f, accident: p.acc, accidentNote: p.acc === 'Minor' ? 'Front bumper replaced, no structural repair.' : '', observations: { tyres: 'Two rear tyres need replacement within three months.' }, photos: { front: 'sample', side: 'sample', engine: 'sample', odometer: 'sample', ...p.ph }, captions: {}, quality: {}, description: p.desc || '', checks: p.chk || {}, dismissed: {}, remarks: 'Vehicle is in regular commercial use and was started from cold without trouble.' }
+    app.inspection.form.ai = analyse(app.inspection.form)
     app.inspection.submittedAt = at(0.55)
     app.valuation = { startedAt: at(0.55), result: { ...runValuation(app), completedAt: at(0.56) } }
     log(at(0.55), io, 'Vehicle inspection report submitted'); log(at(0.56), 'AI engine', 'Three loan scenarios generated')

@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Car, Eye, FileX2, Gauge, Lightbulb, ListChecks, Scale, ShieldAlert, ShieldCheck, TriangleAlert, UserRound } from 'lucide-react'
+import { Car, Eye, FileX2, Gauge, Lightbulb, ListChecks, Scale, ShieldAlert, ShieldCheck, Sparkles, TriangleAlert, UserRound } from 'lucide-react'
 import { DOCS, docName, PARTS } from '../lib/engine'
 import { fmtDate, fmtDateTime, fmtMobile, inr, inrShort } from '../lib/format'
 import { Avatar, Btn, Card, KV, Modal, Plate, Result, RiskMeter, Status } from './ui'
 import DocPreview from './DocPreview'
-import { TruckPhoto } from './art'
+import { Findings, ValueInsight, VehiclePhoto } from './InspectionAI'
+import { PHOTO_SLOTS } from '../lib/inspectAI'
 
 export const CaseHead = ({ app }) => {
   const r = app.verification?.report
@@ -72,15 +73,15 @@ export function Report({ app }) {
   )
 }
 
-export const PHOTO_SLOTS = [['front', 'Front'], ['side', 'Side'], ['engine', 'Engine bay'], ['odometer', 'Odometer']]
 const RT = { Excellent: 'good', Good: 'good', Fair: 'warn', Poor: 'bad' }
 export function InspectionReport({ app }) {
-  const i = app.inspection, f = i.form
+  const i = app.inspection, f = i.form, stamp = `${f.regNo}  ${fmtDate(i.submittedAt)}`
   return (
     <div className="grid2">
       <Card title="Vehicle found on site" sub={`${i.officer}, ${fmtDateTime(i.submittedAt)}`}><KV items={[['Registration', <Plate key="p" no={f.regNo} />], ['Model', f.model], ['Year on chassis plate', f.year], ['Category', f.category], ['Odometer', `${f.kms.toLocaleString('en-IN')} km`], ['Accident history', f.accident + (f.accidentNote ? `: ${f.accidentNote}` : '')]]} /></Card>
       <Card title="Condition ratings"><ul className="ratings">{[...PARTS, ['overall', 'Overall condition']].map(([k, l]) => <li key={k}><span>{l}{f.observations[k] && <small>{f.observations[k]}</small>}</span><em className={`tag ${RT[f.ratings[k]]}`}>{f.ratings[k]}</em></li>)}</ul></Card>
-      <Card title="Photographs" className="span2"><div className="photos">{PHOTO_SLOTS.filter(([k]) => f.photos[k]).map(([k, l]) => <figure key={k}>{f.photos[k] === 'sample' ? <TruckPhoto view={k} stamp={`${f.regNo}  ${fmtDate(i.submittedAt)}`} /> : <img src={f.photos[k]} alt={`${l} view`} />}<figcaption>{l}</figcaption></figure>)}</div>{f.remarks && <p className="remark"><b>Officer’s remarks:</b> {f.remarks}</p>}</Card>
+      <Card title="Photographs" className="span2"><div className="photos">{PHOTO_SLOTS.filter(([k]) => f.photos[k]).map(([k, l]) => <figure key={k}><VehiclePhoto value={f.photos[k]} view={k} stamp={stamp} /><figcaption>{l}{f.captions?.[k] && <small>{f.captions[k]}</small>}</figcaption></figure>)}</div>{f.description && <p className="remark pre"><b>Officer’s description:</b> {f.description}</p>}{f.remarks && <p className="remark"><b>Officer’s remarks:</b> {f.remarks}</p>}</Card>
+      {f.ai && <Card title={<><Sparkles size={18} />AI inspection report</>} className="span2 ai-card"><Findings form={f} stamp={stamp} /></Card>}
     </div>
   )
 }
@@ -116,6 +117,7 @@ export const ValuationView = ({ app }) => {
   return (
     <div className="stack">
       <Scenarios v={v} />
+      <ValueInsight app={app} />
       <div className="grid2">
         <Card title={<><Gauge size={18} />How the vehicle value was reached</>}><Breakdown v={v} /></Card>
         <Card title="Customer factors"><KV items={[['Bureau score', `${v.score} (simulated)`], ['Loan-to-value cap', `${Math.round(v.ltv * 100)}%`], ['Existing EMIs', `${inr(app.customer.existingEmi)} a month`], ['Share of income already used', `${Math.round(v.foir * 100)}%`], ['Suggested interest', `${v.rate}% a year`], ['Suggested tenure', `${v.tenure} months`]]} />

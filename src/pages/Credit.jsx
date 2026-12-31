@@ -4,6 +4,7 @@ import { actions, useStore } from '../store'
 import { CREDIT_OFFICERS, INSPECTORS } from '../data/seed'
 import { Btn, Card, Field, PageHead, Status, Tabs, Timeline } from '../components/ui'
 import { CaseHead, CustomerInfo, DocGrid, InspectionReport, Report, Scenarios, ValuationView } from '../components/caseParts'
+import { InsightNote } from '../components/InspectionAI'
 import { Queue } from './Verification'
 import { emiOf } from '../lib/engine'
 import { fmtDate, fmtDateTime, inr } from '../lib/format'
@@ -44,6 +45,7 @@ function FinalDecision({ app }) {
   return (
     <Card title={app.decision?.result === 'rejected' ? 'Prepare a revised offer' : 'Choose the final loan amount'} sub={`Estimated vehicle value ${inr(v.value)}. ${v.reason}`} className="decide">
       <Scenarios v={v} value={pick} onPick={(s) => { setPick(s.key); setAmount(s.amount) }} />
+      <InsightNote app={app} />
       <div className="form cols4">
         <Field label="Final amount (₹)" hint={changed ? `Changed from ${inr(chosen.amount)}` : `As per ${chosen.name} scenario`}><input type="number" step="10000" min="50000" value={amount || ''} onChange={(e) => setAmount(+e.target.value)} /></Field>
         <Field label="Interest (% a year)"><input type="number" step="0.25" min="8" max="30" value={rate || ''} onChange={(e) => setRate(+e.target.value)} /></Field>
