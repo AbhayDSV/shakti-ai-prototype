@@ -9,7 +9,7 @@ import { dueState } from './Emi'
 
 const STAGE_ROWS = [
   ['Verification', ['New Lead', 'Document Verification', 'Verification Completed'], '/verification'], ['Credit review', ['Pending Credit Review'], '/credit'], ['Inspection', ['Inspection Pending'], '/inspection'],
-  ['Valuation and decision', ['AI Valuation', 'Final Decision Pending'], '/credit'], ['With customer', ['Loan Offer Generated', 'Customer Decision Pending'], '/leads'], ['Deals', ['Deal Converted'], '/deals'],
+  ['Final decision', ['AI Valuation', 'Final Decision Pending'], '/credit'], ['Approval', ['Approval Pending'], '/approvals'], ['With customer', ['Loan Offer Generated', 'Customer Decision Pending'], '/leads'], ['Deals', ['Deal Converted'], '/deals'],
 ]
 const HISTORY = [6800000, 7900000, 7200000, 9100000, 8600000]
 const n = (x, w) => `${x} ${w}${x === 1 ? '' : 's'}`
@@ -22,7 +22,7 @@ export default function Overview() {
   const now = new Date()
   const thisMonth = active.filter((a) => { const d = new Date(a.deal.disbursedAt); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear() }).reduce((t, a) => t + a.offer.amount, 0)
   const months = [...HISTORY.map((value, i) => ({ value, d: new Date(now.getFullYear(), now.getMonth() - 5 + i, 1) })), { value: 6400000 + thisMonth, d: now }].map((m, i, l) => ({ label: m.d.toLocaleDateString('en-IN', { month: 'short' }), value: m.value, soft: i < l.length - 1 }))
-  const waiting = open.filter((a) => ['Pending Credit Review', 'Inspection Pending', 'Final Decision Pending', 'Customer Decision Pending'].includes(a.status)).slice(0, 5)
+  const waiting = open.filter((a) => ['Pending Credit Review', 'Inspection Pending', 'Final Decision Pending', 'Approval Pending', 'Customer Decision Pending'].includes(a.status)).slice(0, 5)
   const feed = apps.flatMap((a) => a.timeline.map((e) => ({ ...e, a }))).sort((x, y) => y.at - x.at).slice(0, 6)
   const reports = apps.filter((a) => a.verification?.report).map((a) => a.verification.report.overall)
   const res = ['verified', 'warning', 'failed'].map((k) => [k, reports.filter((r) => r === k).length])

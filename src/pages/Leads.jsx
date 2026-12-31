@@ -3,6 +3,7 @@ import { ArrowLeft, Columns3, List as ListIcon, Search, SearchX } from 'lucide-r
 import { actions, useStore, STATUSES } from '../store'
 import { Avatar, Btn, Card, Empty, PageHead, Plate, Status, Tabs, Timeline } from '../components/ui'
 import { CaseHead, CustomerInfo, DocGrid, InspectionReport, Report, ValuationView } from '../components/caseParts'
+import { AuditTrail } from '../components/Approval'
 import { VEHICLE_TYPES } from '../lib/engine'
 import { ago, fmtDate, fmtMobile, inr, inrShort } from '../lib/format'
 import { go } from '../router'
@@ -12,7 +13,7 @@ export default function Leads({ id }) {
   return app ? <Lead app={app} key={app.id} /> : <List s={s} />
 }
 
-const LANES = [['Verification', ['New Lead', 'Document Verification', 'Verification Completed']], ['Credit review', ['Pending Credit Review']], ['Inspection', ['Inspection Pending']], ['Final decision', ['AI Valuation', 'Final Decision Pending']], ['With customer', ['Loan Offer Generated', 'Customer Decision Pending']], ['Deals', ['Deal Converted']], ['Rejected', ['Loan Offer Rejected', 'Application Rejected']]]
+const LANES = [['Verification', ['New Lead', 'Document Verification', 'Verification Completed']], ['Credit review', ['Pending Credit Review']], ['Inspection', ['Inspection Pending']], ['Final decision', ['AI Valuation', 'Final Decision Pending']], ['Approval', ['Approval Pending']], ['With customer', ['Loan Offer Generated', 'Customer Decision Pending']], ['Deals', ['Deal Converted']], ['Rejected', ['Loan Offer Rejected', 'Application Rejected']]]
 const Board = ({ rows }) => (
   <div className="board">{LANES.map(([name, st]) => { const l = rows.filter((a) => st.includes(a.status)); return (
     <section key={name}><header><b>{name}</b><em>{l.length}</em><small>{inrShort(l.reduce((t, a) => t + a.requestedAmount, 0))}</small></header>
@@ -44,14 +45,14 @@ function List({ s }) {
 function Lead({ app }) {
   const [tab, setTab] = useState('info')
   useEffect(() => { actions.focus(app.id) }, [app.id])
-  const tabs = [['info', 'Details'], ['docs', 'Documents', Object.keys(app.docs).length], app.verification?.report && ['report', 'AI report'], app.inspection?.form && ['insp', 'Inspection'], app.valuation?.result && ['val', 'Valuation'], ['time', 'Timeline', app.timeline.length]].filter(Boolean)
+  const tabs = [['info', 'Details'], ['docs', 'Documents', Object.keys(app.docs).length], app.verification?.report && ['report', 'AI report'], app.inspection?.form && ['insp', 'Inspection'], app.valuation?.result && ['val', 'Valuation'], app.audit?.length > 0 && ['audit', 'Audit trail', app.audit.length], ['time', 'Timeline', app.timeline.length]].filter(Boolean)
   return (
     <>
       <Btn icon={ArrowLeft} kind="link" onClick={() => go('/leads')}>All leads</Btn>
       <CaseHead app={app} />
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
       {tab === 'info' && <CustomerInfo app={app} />}{tab === 'docs' && <DocGrid app={app} />}{tab === 'report' && <Report app={app} />}
-      {tab === 'insp' && <InspectionReport app={app} />}{tab === 'val' && <ValuationView app={app} />}{tab === 'time' && <Card><Timeline app={app} /></Card>}
+      {tab === 'insp' && <InspectionReport app={app} />}{tab === 'val' && <ValuationView app={app} />}{tab === 'audit' && <AuditTrail app={app} />}{tab === 'time' && <Card><Timeline app={app} /></Card>}
     </>
   )
 }

@@ -88,7 +88,7 @@ function startApply(d, t) {
 
 const STAGE = {
   'New Lead': 'verify', 'Document Verification': 'verify', 'Verification Completed': 'verify', 'Pending Credit Review': 'credit',
-  'Inspection Pending': 'inspect', 'AI Valuation': 'final', 'Final Decision Pending': 'final', 'Loan Offer Generated': 'final',
+  'Inspection Pending': 'inspect', 'AI Valuation': 'final', 'Final Decision Pending': 'final', 'Approval Pending': 'final', 'Loan Offer Generated': 'final',
   'Customer Decision Pending': 'offer', 'Deal Converted': 'deal', 'Application Rejected': 'rejected', 'Loan Offer Rejected': 'declined',
 }
 const EMI_BTNS = ['pay', 'due', 'details', 'support']

@@ -2,11 +2,12 @@
 import { DOCS, simulateExtraction, buildReport, runValuation, inferType, emiOf, firstDueDate, addMonths } from '../lib/engine'
 import { P } from '../lib/i18n'
 import { analyse } from '../lib/inspectAI'
+import { record, signOff } from '../lib/approval'
+import { APPROVERS, CREDIT_OFFICERS, INSPECTORS } from './officers'
 
-export const CREDIT_OFFICERS = ['Priya Raman', 'Karthik Subramanian', 'Neha Kulkarni']
-export const INSPECTORS = ['Murugan Velu', 'Imran Sheikh', 'Ravi Teja']
 
 const DAY = 864e5
+const inrText = (n) => `₹${n.toLocaleString('en-IN')}`
 const own2 = 'Second owner', own1 = 'First owner', own3 = 'Third owner or more'
 const G = { engine: 'Good', chassis: 'Good', body: 'Good', tyres: 'Fair', brakes: 'Good', transmission: 'Good', overall: 'Good' }
 
@@ -25,10 +26,12 @@ const SPECS = [
   { n: 'Balwinder Singh Gill', m: '9000066601', r: 'PB 65 AR 6660', v: 'Ashok Leyland 4923', y: 2018, o: own2, k: 540000, a: 1400000, i: 190000, e: 25000, c: 'Mohali, Punjab', l: 'en', s: 'mismatch', d: 215, st: 'Deal Converted', f: G, acc: 'None', paid: 2, q: true },
   { n: 'Rajendra Patil', m: '9000031129', r: 'MH 09 FL 3112', v: 'Tata Ultra 1112', y: 2018, o: own2, k: 305000, a: 700000, i: 88000, e: 7000, c: 'Kolhapur, Maharashtra', l: 'hin', s: 'clean', d: 130, st: 'Deal Converted', f: G, acc: 'Minor', paid: 2, late: true },
   { n: 'Mohammed Irfan', m: '9000052284', r: 'TS 08 UE 5228', v: 'BharatBenz 2823 Tipper', y: 2020, o: own1, k: 240000, a: 1500000, i: 200000, e: 30000, c: 'Hyderabad, Telangana', l: 'en', s: 'clean', d: 7, st: 'Deal Converted', f: { ...G, engine: 'Excellent' }, acc: 'None', docsStage: true },
+  { n: 'Selvi Arumugam', m: '9000041873', r: 'TN 66 CK 4187', v: 'Eicher Pro 3015', y: 2019, o: own1, k: 252000, a: 850000, i: 120000, e: 10000, c: 'Salem, Tamil Nadu', l: 'ta', s: 'clean', d: 3, st: 'Approval Pending', f: { ...G, tyres: 'Good' }, acc: 'None', signed: ['Good repayment capacity and clean documents.'] },
+  { n: 'Manoj Tiwari', m: '9000073096', r: 'MP 09 HG 7309', v: 'Tata LPT 2518', y: 2016, o: own2, k: 585000, a: 900000, i: 110000, e: 24000, c: 'Indore, Madhya Pradesh', l: 'hin', s: 'risk', d: 4, st: 'Approval Pending', pick: 'worst', f: { ...G, tyres: 'Fair' }, acc: 'Minor', ph: { front: 'damage', engine: 'damage', chassis: 'damage' }, desc: 'Oil leakage near the sump. Unusual engine noise.', signed: ['', 'Known customer of the branch.'] },
 ]
 
 const ORDER = ['New Lead', 'Document Verification', 'Verification Completed', 'Pending Credit Review', 'Inspection Pending', 'Final Decision Pending', 'Customer Decision Pending', 'Deal Converted']
-const reached = (st) => (st === 'Application Rejected' ? 3 : st === 'Loan Offer Rejected' ? 6 : ORDER.indexOf(st))
+const reached = (st) => (st === 'Application Rejected' ? 3 : st === 'Approval Pending' ? 5 : st === 'Loan Offer Rejected' ? 6 : ORDER.indexOf(st))
 
 function build(p, idx, now) {
   const created = now - p.d * DAY, level = reached(p.st), span = Math.min(p.d, 6) * DAY
@@ -47,6 +50,7 @@ function build(p, idx, now) {
   }
   const log = (t, actor, text) => app.timeline.push({ at: t, actor, text })
   const pack = P[p.l], first = p.n.split(' ')[0], msgs = []
+  const auth = (t, i) => ({ method: ['Approval PIN', 'OTP'][i % 2], ref: `AUTH-${(((idx + 3) * 7919 + Math.round((t - created) / 60000) * 104729 + 0x5a3c9171) >>> 0).toString(16).toUpperCase().padStart(8, '0')}`, at: t, failed: 0, detail: ['PIN matched', 'Code matched'][i % 2] })
   const msg = (t, from, text, extra = {}) => msgs.push({ id: `s${idx}-${msgs.length}`, at: t, from, type: 'text', text, ...extra })
   const withBtns = (ids) => ({ buttons: ids.map((b) => ({ id: b, label: pack.btn[b] })) })
 
@@ -65,25 +69,36 @@ function build(p, idx, now) {
   if (p.st === 'Application Rejected') {
     const reason = 'Existing loan on the vehicle and expired fitness certificate'
     app.creditReview = { decision: 'rejected', by: co, at: at(0.3), reason, remarks: 'Advised to close the current loan first.' }
+    record(app, { officer: co, action: 'Rejected', comment: `${reason}. Advised to close the current loan first.`, auth: auth(at(0.3), 0), at: at(0.3), to: 'Customer' })
     log(at(0.3), co, `Rejected: ${reason}`); msg(at(0.3), 'bot', pack.rejected(first, reason))
   }
   if (level >= 4) {
     app.creditReview = { decision: 'approved', by: co, at: at(0.25), remarks: 'Profile acceptable. Proceed to inspection.' }
     app.inspection = { officer: io, assignedAt: at(0.25), visitDate: at(0.25) + 2 * DAY, note: '', form: null }
+    record(app, { officer: co, action: 'Assigned inspection', comment: app.creditReview.remarks, auth: auth(at(0.25), 0), at: at(0.25), to: io })
     log(at(0.25), co, `Approved for inspection. Assigned to ${io}`); msg(at(0.25), 'bot', pack.inspect(io, p.r))
   }
   if (level >= 5) {
-    app.inspection.form = { regNo: p.r, model: p.v, year: app.extracted.rc.year, category: vehicle.type, kms: p.k + 2100, ratings: p.f, accident: p.acc, accidentNote: p.acc === 'Minor' ? 'Front bumper replaced, no structural repair.' : '', observations: { tyres: 'Two rear tyres need replacement within three months.' }, photos: { front: 'sample', side: 'sample', engine: 'sample', odometer: 'sample', ...p.ph }, captions: {}, quality: {}, description: p.desc || '', checks: p.chk || {}, dismissed: {}, remarks: 'Vehicle is in regular commercial use and was started from cold without trouble.' }
+    app.inspection.form = { regNo: p.r, model: p.v, year: app.extracted.rc.year, category: vehicle.type, kms: p.k + 2100, ratings: p.f, accident: p.acc, accidentNote: p.acc === 'Minor' ? 'Front bumper replaced, no structural repair.' : '', observations: p.f.tyres === 'Good' ? {} : { tyres: 'Two rear tyres need replacement within three months.' }, photos: { front: 'sample', side: 'sample', engine: 'sample', odometer: 'sample', ...p.ph }, captions: {}, quality: {}, description: p.desc || '', checks: p.chk || {}, dismissed: {}, remarks: 'Vehicle is in regular commercial use and was started from cold without trouble.' }
     app.inspection.form.ai = analyse(app.inspection.form)
     app.inspection.submittedAt = at(0.55)
     app.valuation = { startedAt: at(0.55), result: { ...runValuation(app), completedAt: at(0.56) } }
+    record(app, { officer: io, action: 'Submitted inspection', comment: app.inspection.form.remarks, auth: auth(at(0.55), 1), at: at(0.55), to: co })
     log(at(0.55), io, 'Vehicle inspection report submitted'); log(at(0.56), 'AI engine', 'Three loan scenarios generated')
   }
-  if (level >= 6) {
-    const val = app.valuation.result, sc = val.scenarios.find((s) => s.key === val.recommended)
+  if (level >= 6 || p.st === 'Approval Pending') {
+    const val = app.valuation.result, sc = val.scenarios.find((s) => s.key === (p.pick || val.recommended))
     const frequency = p.q ? 'Quarterly' : 'Monthly'
-    app.offer = { amount: sc.amount, scenario: sc.key, rate: val.rate, tenure: val.tenure, frequency, emi: emiOf(sc.amount, val.rate, val.tenure, frequency), fee: Math.round(sc.amount * 0.015), remarks: 'In line with the AI recommendation.', by: co, at: at(0.75), regNo: p.r }
-    log(at(0.75), co, 'Loan offer generated and sent on WhatsApp')
+    app.offer = { amount: sc.amount, scenario: sc.key, rate: val.rate, tenure: val.tenure, frequency, emi: emiOf(sc.amount, val.rate, val.tenure, frequency), fee: Math.round(sc.amount * 0.015), remarks: p.signed ? p.signed[0] : 'In line with the AI recommendation.', by: co, at: at(0.6), regNo: p.r }
+    const notes = p.signed || [app.offer.remarks, 'Checked and agreed.', 'Checked and agreed.', 'Checked and agreed.']
+    for (let i = 0; i < notes.length && (i === 0 || app.approval.level); i++) {
+      const who = i ? APPROVERS[app.approval.level - 1] : co, t = at(0.6 + i * 0.045)
+      signOff(app, { officer: who, comment: notes[i], auth: auth(t, i), at: t })
+      log(t, who, i ? 'Approved the loan' : `Recommended ${inrText(sc.amount)} for approval`)
+    }
+  }
+  if (level >= 6) {
+    log(at(0.75), 'WhatsApp AI', 'Loan offer sent to the customer')
     msg(at(0.75), 'bot', pack.offer(first, app.offer), { ...withBtns(['accept', 'reject']), answered: p.st === 'Customer Decision Pending' ? null : p.st === 'Deal Converted' ? 'accept' : 'reject' })
   }
   if (p.st === 'Loan Offer Rejected') {

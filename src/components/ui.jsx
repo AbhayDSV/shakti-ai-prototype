@@ -14,7 +14,7 @@ export const Plate = ({ no, lg }) => <span className={`plate ${lg ? 'plate-lg' :
 
 const TONE = {
   'New Lead': 'info', 'Document Verification': 'info', 'Verification Completed': 'info', 'Pending Credit Review': 'warn', 'Inspection Pending': 'warn',
-  'AI Valuation': 'info', 'Final Decision Pending': 'warn', 'Loan Offer Generated': 'info', 'Customer Decision Pending': 'warn', 'Deal Converted': 'good',
+  'AI Valuation': 'info', 'Final Decision Pending': 'warn', 'Approval Pending': 'warn', 'Loan Offer Generated': 'info', 'Customer Decision Pending': 'warn', 'Deal Converted': 'good',
   'Loan Offer Rejected': 'bad', 'Application Rejected': 'bad', Active: 'good', Documentation: 'warn', Closed: 'info', Overdue: 'bad', 'Due soon': 'warn', Upcoming: 'info',
 }
 export const Status = ({ s }) => <span className={`status ${TONE[s] || 'info'}`}><i />{s}</span>

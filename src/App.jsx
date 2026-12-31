@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
-import { LayoutDashboard, MessageCircle, Users, ScanSearch, BadgeCheck, ClipboardCheck, Calculator, Handshake, CalendarClock, Bell, Smartphone, RotateCcw, Menu, X, ArrowRight, Search } from 'lucide-react'
+import { LayoutDashboard, MessageCircle, Users, ScanSearch, BadgeCheck, ClipboardCheck, Calculator, FileCheck2, Handshake, CalendarClock, Bell, Smartphone, RotateCcw, Menu, X, ArrowRight, Search } from 'lucide-react'
 import { actions, nextStep, useStore } from './store'
 import { go, useRoute } from './router'
 import { openPhone, setDock, useDock } from './components/dock'
@@ -14,6 +14,9 @@ import Verification from './pages/Verification'
 import Credit from './pages/Credit'
 import Inspection from './pages/Inspection'
 import Valuation from './pages/Valuation'
+import Approvals from './pages/Approvals'
+import { approverOf, roundOf } from './lib/approval'
+import { officerOf } from './data/officers'
 import Deals from './pages/Deals'
 import Emi from './pages/Emi'
 import Customer from './pages/Customer'
@@ -25,10 +28,12 @@ const NAV = [
   ['verification', 'Document Verification', ScanSearch, Verification, (s) => n(s, ['New Lead', 'Document Verification']), 'Assessment'],
   ['credit', 'Credit Officer', BadgeCheck, Credit, (s) => n(s, ['Pending Credit Review', 'Final Decision Pending', 'Loan Offer Rejected'])],
   ['inspection', 'Vehicle Inspection', ClipboardCheck, Inspection, (s) => n(s, ['Inspection Pending'])], ['valuation', 'Loan Valuation', Calculator, Valuation],
+  ['approvals', 'Loan Approvals', FileCheck2, Approvals, (s) => n(s, ['Approval Pending'])],
   ['deals', 'Deal Management', Handshake, Deals, null, 'Loans'], ['emi', 'EMI and Payments', CalendarClock, Emi],
 ]
 /** Whose desk the presenter is looking at. */
-const userFor = (page, a) => page === 'credit' ? [a?.creditOfficer || 'Priya Raman', 'Credit officer'] : page === 'inspection' ? [a?.inspection?.officer || 'Murugan Velu', 'Investigating officer'] : ['deals', 'emi'].includes(page) ? ['Sanjay Iyer', 'Loan servicing'] : ['Anand Pillai', 'Branch operations']
+const signer = (a) => { const o = officerOf((a && (approverOf(a) || roundOf(a).at(-1)?.officer)) || 'Meenakshi Sundaram'); return [o.name, o.role] }
+const userFor = (page, a) => page === 'approvals' ? signer(a) : page === 'credit' ? [a?.creditOfficer || 'Priya Raman', 'Credit officer'] : page === 'inspection' ? [a?.inspection?.officer || 'Murugan Velu', 'Investigating officer'] : ['deals', 'emi'].includes(page) ? ['Sanjay Iyer', 'Loan servicing'] : ['Anand Pillai', 'Branch operations']
 
 function Finder({ apps }) {
   const [q, setQ] = useState('')

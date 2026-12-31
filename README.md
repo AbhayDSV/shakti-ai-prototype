@@ -28,8 +28,11 @@ flowchart LR
   C --> D[Credit review]
   D --> E[Vehicle inspection]
   E --> F[AI valuation]
-  F --> G[Final decision]
-  G --> H[WhatsApp offer]
+  F --> G[Credit officer recommends]
+  G --> L[Approval by 2 or 3 senior officers]
+  L -->|Approved| H[WhatsApp offer]
+  L -->|Sent back| G
+  L -->|Rejected| X
   H -->|Accepts| I[Deal and disbursement]
   I --> J[EMI reminders and payment]
   H -->|Rejects| K[Follow-up]
@@ -46,15 +49,18 @@ flowchart LR
 | WhatsApp Assistant | Customer and presenter | The customer's chat, and what the AI understands from it |
 | Lead Management | Branch operations | All applications as a list or a board, with search and filters |
 | Document Verification | Branch operations | Compares the customer's answers, documents and a dummy vehicle registry |
-| Credit Officer | Credit officer | First review, final loan amount, rejection and follow-up |
+| Credit Officer | Credit officer | First review, recommended loan amount, rejection and follow-up |
 | Vehicle Inspection | Investigating officer | Inspection form, photos and an optional AI assistant |
 | Loan Valuation | Credit officer | Vehicle value, three loan scenarios and AI insights from the inspection |
+| Loan Approvals | Senior officers | Multi-level approval, AI anomaly check and audit trail |
 | Deal Management | Loan servicing | Final documents, disbursement and payment history |
 | EMI and Payments | Loan servicing | Due and overdue EMIs, reminders and collections |
 
 The WhatsApp assistant replies in English, Hindi, Hinglish and Tamil, based on the language the customer writes in.
 
-## Demo script (about 8 minutes)
+## Demo script (about 10 minutes)
+
+When an officer passes a case on, a signing box opens. The demo PIN or OTP is shown there; click **Fill in**, then **Confirm and sign**.
 
 The bar at the top always shows the next step and a button that takes you there.
 
@@ -63,9 +69,10 @@ The bar at the top always shows the next step and a button that takes you there.
 3. **Credit Officer:** review the report, choose an investigating officer and click **Approve and assign inspection**.
 4. **Vehicle Inspection:** click **Fill with a problem vehicle**, then **Analyse with AI**. Submit the report. For a healthy vehicle, use **Fill with sample data** instead.
 5. **Loan Valuation:** three loan scenarios appear after a few seconds.
-6. **Credit Officer:** choose or change the amount, then click **Generate offer and send on WhatsApp**.
-7. **Customer phone:** accept or reject the offer. If it is rejected, the credit officer can follow up and send a revised offer.
-8. **Deal Management:** complete the documents and disburse the loan. Send an EMI reminder, then pay it on the customer's phone.
+6. **Credit Officer:** choose or change the amount, then click **Sign and send for approval**.
+7. **Loan Approvals:** read the AI anomaly check, then approve, send back or reject at each level. After the last approval, the offer goes to the customer on WhatsApp.
+8. **Customer phone:** accept or reject the offer. If it is rejected, the credit officer can follow up and send a revised offer.
+9. **Deal Management:** complete the documents and disburse the loan. Send an EMI reminder, then pay it on the customer's phone.
 
 ### Presenter tips
 
@@ -73,7 +80,7 @@ The bar at the top always shows the next step and a button that takes you there.
 - **Customer phone beside any page:** use the phone icon in the top bar.
 - **Customer phone in its own window:** open `#/customer`. It stays in sync with the portal in the same browser.
 - **Start again:** use **Reset demo** in the sidebar. This clears all demo activity.
-- **Skip ahead:** the app starts with 14 sample customers at different stages, so you can open any step directly.
+- **Skip ahead:** the app starts with 16 sample customers at different stages, so you can open any step directly.
 
 ## Example: Abhay Singh
 
@@ -92,10 +99,38 @@ This is the first customer suggested in the demo. The vehicle's age is part of t
    | Medium | We can extend up to this | ₹6,90,000 | ₹23,583 |
    | Worst-Case | The most we can push | ₹7,90,000 | ₹27,000 |
 
-5. **Offer.** The credit officer picks an amount. Going above the Worst-Case amount needs a written reason.
-6. **Deal.** Abhay accepts on WhatsApp, the loan is disbursed, and the first EMI is paid from a reminder.
+5. **Recommendation.** The credit officer picks an amount and signs. Going above the Worst-Case amount needs a written reason.
+6. **Approval.** The Branch Credit Manager and the Regional Credit Head approve and sign. The AI finds nothing unusual, and the loan is below ₹10,00,000, so a third approval is not needed.
+7. **Deal.** The offer goes out, Abhay accepts on WhatsApp, the loan is disbursed, and the first EMI is paid from a reminder.
 
 For a detailed example of the AI inspection step, see [AI_INSPECTION_README.md](AI_INSPECTION_README.md).
+
+## Loan approval and AI anomaly check
+
+No single officer can approve a loan. After the credit officer's recommendation, senior officers review it in order:
+
+| Level | Officer | When |
+| --- | --- | --- |
+| 1 | Branch Credit Manager | Every loan |
+| 2 | Regional Credit Head | Every loan |
+| 3 | Chief Credit Officer | The loan is ₹10,00,000 or more, is above the Worst-Case limit, or the AI marked a decision as highly unusual |
+
+Each senior officer can approve, reject, or send the case back to the credit officer with a comment.
+
+**What the AI checks.** Every recommendation, approval and rejection is compared with 60 past decisions by the same officer and with decisions by other officers. The check runs for a few seconds on screen when the case is passed on, and shows what it is comparing. The next officer can decide only after it ends. The AI points out when:
+
+- the officer usually decided the opposite way on similar applications
+- other officers usually decided the opposite way
+- the loan amount, scenario or vehicle value is higher than usual
+- the inspection findings do not match the officer's ratings, or high risks have no comment
+- an officer approved after an earlier AI warning
+- there are too few similar past cases to compare
+
+The AI never blocks or changes a decision. If it marks a decision as highly unusual, the next officer must write a comment to approve. When there is no next officer, internal audit gets the notification.
+
+**Example.** Open **Loan Approvals** and choose **Manoj Tiwari**. Priya Raman recommended ₹3,70,000, although Priya had rejected 7 of 8 similar applications for reasons such as a low bureau score and failed document checks. The AI marks this as highly unusual, so the Chief Credit Officer must also approve. **Selvi Arumugam** is a normal case to compare with.
+
+**Signing and audit trail.** Officers sign with an approval PIN, an OTP or a signature drawn on screen. Three wrong tries lock signing for 30 seconds. The audit trail keeps the officer's name, role and employee number, the decision, comments, time, signing method, reference number and AI result. PINs and codes are not saved in it.
 
 ## What is simulated
 
@@ -108,6 +143,9 @@ For a detailed example of the AI inspection step, see [AI_INSPECTION_README.md](
 | Vehicle registry and bureau score | Dummy values | Vehicle registry and credit bureau access |
 | Vehicle photos | Damage is marked only on the sample photos | An image recognition model |
 | Valuation, interest and loan limits | Demo formulas | Sakthi Finance's own lending rules |
+| Anomaly check | Fixed rules on made-up past decisions | Real loan history and tested models |
+| Officer signing | Demo PINs and codes shown on screen; a drawn signature with no certificate | Secure sign-in, SMS OTP and certificate-based digital signatures |
+| Audit trail | Kept in the browser and cleared by **Reset demo** | A protected server log that cannot be changed |
 | Payments | A dummy payment screen; no money moves | Payment gateway |
 | Sign-in | None. Anyone can open every page | User accounts and access rights |
 
@@ -125,7 +163,11 @@ Built with React 19 and Vite 8, in JavaScript. There are no automated tests in t
 | `src/lib/i18n.js` | Replies in English, Hindi, Hinglish and Tamil |
 | `src/lib/engine.js` | Document checks, risk score, valuation, scenarios and EMI maths |
 | `src/lib/inspectAI.js` | Inspection assistant: fault rules, checks and repair costs |
+| `src/lib/approval.js` | Approval levels, sign-off and audit entries |
+| `src/lib/anomaly.js` | AI anomaly check |
 | `src/data/seed.js` | Sample customers and loans |
+| `src/data/officers.js` | Officers, roles and demo PINs |
+| `src/data/history.js` | Made-up past decisions for the anomaly check |
 | `src/pages/` | One file for each page |
 | `src/components/` | Shared parts, including the phone and the inspection assistant |
 | `src/styles.css` | All styling and brand colours |

@@ -1,7 +1,10 @@
 /* One shared store for every module. Persists to localStorage and syncs across tabs,
    so the customer phone can be open in one window and the dashboard in another. */
 import { useSyncExternalStore } from 'react'
-import { seedState, newThread, CREDIT_OFFICERS } from './data/seed'
+import { seedState, newThread } from './data/seed'
+import { CREDIT_OFFICERS } from './data/officers'
+import { approverOf, CHECK_MS, checkingOf, record, signOff } from './lib/approval'
+import { checkDecision } from './lib/anomaly'
 import { DOCS, docName, simulateExtraction, buildReport, runValuation, inferType, emiOf, firstDueDate, addMonths, periodsOf } from './lib/engine'
 import * as bot from './lib/bot'
 import { docLabel, questionFor, reasonIn } from './lib/i18n'
@@ -53,7 +56,7 @@ function createApp(d, t) {
     vehicle: { regNo: x.regNo, model: x.model, year: x.year, ownership: x.ownership, kms: x.kms, type: inferType(x.model) },
     requestedAmount: x.amount, docs: x.docs, creditOfficer: CREDIT_OFFICERS[d.leadSeq % 3],
     extracted: simulateExtraction(bot.extractable(x), d.scenario),
-    verification: null, creditReview: null, inspection: null, valuation: null, offer: null, decision: null, deal: null, followUps: [], clarifications: [], timeline: [],
+    verification: null, creditReview: null, inspection: null, valuation: null, offer: null, decision: null, deal: null, approval: null, returned: null, audit: [], followUps: [], clarifications: [], timeline: [],
   }
   d.apps.unshift(app)
   d.focusId = id; t.appId = id
@@ -90,6 +93,21 @@ function sendOffer(d, a) {
   a.status = 'Customer Decision Pending'; a.sendAt = null
   bot.say(d, thr(d, a), 'offer', [firstName(a), a.offer], ['accept', 'reject'])
   d.log(a, 'WhatsApp AI', 'Loan offer sent to the customer')
+}
+// The case first goes through the AI check. The next officer is told when it ends.
+function passOn(d, a, e) {
+  a.approval.checkAt = Date.now() + CHECK_MS
+  d.log(a, 'AI engine', `Checking ${e.officer}’s decision against past records`)
+}
+function finishCheck(d, a) {
+  const e = checkingOf(a), odd = e.ai.level !== 'None'
+  a.approval.checkAt = null
+  d.log(a, 'AI engine', e.ai.level === 'None' ? `No unusual pattern in ${e.officer}’s decision` : `Unusual pattern in ${e.officer}’s decision: ${e.ai.findings[0].title}`)
+  if (!a.approval.level) {
+    if (odd) d.notify({ to: 'Internal audit', text: `Unusual final approval by ${e.officer} for ${a.customer.name}.`, appId: a.id, route: `/approvals/${a.id}` })
+    return d.notify({ to: a.creditOfficer, text: `All approvals are done for ${a.customer.name}. The offer is going out.`, appId: a.id, route: `/approvals/${a.id}` })
+  }
+  d.notify({ to: e.to, text: `${a.customer.name}, ${inr(a.offer.amount)}, needs your approval.${odd ? ' The AI found something unusual.' : ''}`, appId: a.id, route: `/approvals/${a.id}` })
 }
 function customerAccepts(d, a, t) {
   const id = `DL-${d.dealSeq++}`
@@ -138,8 +156,10 @@ export const actions = {
     bot.say(d, t, 'clarify', [questionFor(t.lang, a)])
     d.log(a, a.creditOfficer, `Asked the customer: “${question}”`)
   }),
-  approveInspection: (id, { officer, visitDate, note }) => act((d) => {
+  // Every hand-over between officers needs `auth`, the result of the signing step.
+  approveInspection: (id, { officer, visitDate, note }, auth) => auth && act((d) => {
     const a = A(d, id)
+    record(a, { officer: a.creditOfficer, action: 'Assigned inspection', comment: note, auth, to: officer })
     a.creditReview = { decision: 'approved', by: a.creditOfficer, at: Date.now(), remarks: note }
     a.inspection = { officer, assignedAt: Date.now(), visitDate, note, form: null }
     a.status = 'Inspection Pending'
@@ -147,15 +167,19 @@ export const actions = {
     d.notify({ to: officer, text: `New inspection: ${a.vehicle.regNo}, ${a.vehicle.model}.`, appId: id, route: `/inspection/${id}` })
     bot.say(d, thr(d, a), 'inspect', [officer, a.vehicle.regNo])
   }),
-  rejectApp: (id, reason, remarks) => act((d) => {
-    const a = A(d, id)
-    a.creditReview = { ...(a.creditReview || {}), decision: 'rejected', by: a.creditOfficer, at: Date.now(), reason, remarks }
+  rejectApp: (id, reason, remarks, auth) => auth && act((d) => {
+    const a = A(d, id), by = approverOf(a) || a.creditOfficer, amount = a.valuation ? a.offer?.amount || a.valuation.result.scenarios[1].amount : null
+    const ai = checkDecision(a, { officer: by, result: 'Rejected', amount, comment: remarks })
+    record(a, { officer: by, action: 'Rejected', comment: remarks ? `${reason}. ${remarks}` : reason, auth, amount: approverOf(a) ? amount : null, to: 'Customer', ai })
+    if (ai.level !== 'None') d.notify({ to: 'Internal audit', text: `Unusual rejection by ${by} for ${a.customer.name}.`, appId: id, route: `/approvals/${id}` })
+    a.creditReview = { ...(a.creditReview || {}), decision: 'rejected', by, at: Date.now(), reason, remarks }
     a.status = 'Application Rejected'
-    d.log(a, a.creditOfficer, `Rejected: ${reason}`)
+    d.log(a, by, `Rejected: ${reason}`)
     bot.say(d, thr(d, a), 'rejected', [firstName(a), reasonIn(thr(d, a).lang, reason)])
   }),
-  submitInspection: (id, form) => act((d) => {
+  submitInspection: (id, form, auth) => auth && act((d) => {
     const a = A(d, id)
+    record(a, { officer: a.inspection.officer, action: 'Submitted inspection', comment: form.remarks, auth, to: a.creditOfficer })
     a.inspection.form = form; a.inspection.submittedAt = Date.now()
     a.valuation = { startedAt: Date.now(), result: null }
     a.status = 'AI Valuation'
@@ -163,12 +187,31 @@ export const actions = {
     if (form.ai) { const c = conclude(form); d.log(a, 'AI engine', `Inspection findings attached: ${c.risks.length} possible issue(s), ${c.high} high risk`) }
     d.notify({ to: a.creditOfficer, text: `Inspection report is in for ${a.vehicle.regNo}. AI valuation is running.`, appId: id, route: `/valuation/${id}` })
   }),
-  generateOffer: (id, o) => act((d) => {
+  recommend: (id, o, auth) => auth && act((d) => {
     const a = A(d, id)
     a.offer = { ...o, emi: emiOf(o.amount, o.rate, o.tenure, o.frequency), fee: Math.round(o.amount * 0.015), by: a.creditOfficer, at: Date.now(), regNo: a.vehicle.regNo }
-    a.decision = null
-    a.status = 'Loan Offer Generated'; a.sendAt = Date.now() + 2500
-    d.log(a, a.creditOfficer, `Loan offer generated: ${inr(o.amount)} at ${o.rate}% for ${o.tenure} months`)
+    a.decision = null; a.returned = null
+    const e = signOff(a, { officer: a.creditOfficer, comment: o.remarks, auth })
+    a.status = 'Approval Pending'
+    d.log(a, a.creditOfficer, `Recommended ${inr(o.amount)} at ${o.rate}% for ${o.tenure} months`)
+    passOn(d, a, e)
+  }),
+  approve: (id, comment, auth) => auth && act((d) => {
+    const a = A(d, id), officer = approverOf(a)
+    if (!officer || checkingOf(a)) return
+    const e = signOff(a, { officer, comment, auth })
+    d.log(a, officer, 'Approved the loan')
+    passOn(d, a, e)
+    if (!a.approval.level) { a.status = 'Loan Offer Generated'; a.sendAt = a.approval.checkAt + 2500 }
+  }),
+  sendBack: (id, comment, auth) => auth && act((d) => {
+    const a = A(d, id), officer = approverOf(a)
+    if (!officer || checkingOf(a)) return
+    record(a, { officer, action: 'Sent back', comment, auth, to: a.creditOfficer, amount: a.offer.amount, scenario: a.offer.scenario })
+    a.approval = null; a.returned = { by: officer, comment, at: Date.now() }
+    a.status = 'Final Decision Pending'
+    d.log(a, officer, `Sent back to ${a.creditOfficer}: ${comment}`)
+    d.notify({ to: a.creditOfficer, text: `${officer} sent back ${a.customer.name}’s loan. See the comment.`, appId: id, route: `/credit/${id}` })
   }),
   followUp: (id, kind, note) => act((d) => {
     const a = A(d, id)
@@ -224,6 +267,7 @@ const jobs = (s) => ({
   finish: s.apps.filter((a) => a.status === 'Document Verification' && a.verification && due(a.verification.startedAt + verifyDuration(a))).map((a) => a.id),
   forward: s.apps.filter((a) => a.status === 'Verification Completed' && due(a.forwardAt)).map((a) => a.id),
   value: s.apps.filter((a) => a.status === 'AI Valuation' && due(a.valuation.startedAt + VALUATION_MS)).map((a) => a.id),
+  check: s.apps.filter((a) => due(a.approval?.checkAt)).map((a) => a.id),
   offer: s.apps.filter((a) => a.status === 'Loan Offer Generated' && due(a.sendAt)).map((a) => a.id),
 })
 setInterval(() => {
@@ -240,22 +284,24 @@ setInterval(() => {
       d.log(a, 'AI engine', 'Three loan scenarios generated')
       d.notify({ to: a.creditOfficer, text: `Loan scenarios are ready for ${a.customer.name}. Choose the final amount.`, appId: id, route: `/credit/${id}` })
     })
+    j.check.forEach((id) => finishCheck(d, A(d, id)))
     j.offer.forEach((id) => sendOffer(d, A(d, id)))
   })
 }, 250)
 
 /* ---------- derived helpers ---------- */
-export const STATUSES = ['New Lead', 'Document Verification', 'Verification Completed', 'Pending Credit Review', 'Inspection Pending', 'AI Valuation', 'Final Decision Pending', 'Loan Offer Generated', 'Customer Decision Pending', 'Deal Converted', 'Loan Offer Rejected', 'Application Rejected']
+export const STATUSES = ['New Lead', 'Document Verification', 'Verification Completed', 'Pending Credit Review', 'Inspection Pending', 'AI Valuation', 'Final Decision Pending', 'Approval Pending', 'Loan Offer Generated', 'Customer Decision Pending', 'Deal Converted', 'Loan Offer Rejected', 'Application Rejected']
 
-export const STAGES = ['Enquiry', 'Lead', 'AI check', 'Credit review', 'Inspection', 'Valuation', 'Final decision', 'Offer', 'Deal', 'EMI']
+export const STAGES = ['Enquiry', 'Lead', 'AI check', 'Credit review', 'Inspection', 'Valuation', 'Final decision', 'Approval', 'Offer', 'Deal', 'EMI']
 export const stageIndex = (a) => {
   if (!a) return 0
-  if (a.deal) return a.deal.loanStatus === 'Documentation' ? 8 : 9
-  return { 'New Lead': 1, 'Document Verification': 2, 'Verification Completed': 2, 'Pending Credit Review': 3, 'Inspection Pending': 4, 'AI Valuation': 5, 'Final Decision Pending': 6, 'Loan Offer Generated': 7, 'Customer Decision Pending': 7, 'Loan Offer Rejected': 7, 'Application Rejected': a.valuation ? 6 : 3 }[a.status]
+  if (a.deal) return a.deal.loanStatus === 'Documentation' ? 9 : 10
+  return { 'New Lead': 1, 'Document Verification': 2, 'Verification Completed': 2, 'Pending Credit Review': 3, 'Inspection Pending': 4, 'AI Valuation': 5, 'Final Decision Pending': 6, 'Approval Pending': 7, 'Loan Offer Generated': 8, 'Customer Decision Pending': 8, 'Loan Offer Rejected': 8, 'Application Rejected': a.approval ? 7 : a.valuation ? 6 : 3 }[a.status]
 }
 export const nextStep = (a) => {
   if (!a) return { text: 'Start with a customer enquiry on WhatsApp.', cta: 'Open WhatsApp', to: '/whatsapp' }
-  const id = a.id
+  const id = a.id, checking = checkingOf(a)
+  if (checking) return { text: `The AI is checking ${checking.officer}’s decision before the case moves on.`, cta: 'Watch AI check', to: `/approvals/${id}` }
   if (a.deal) {
     if (a.deal.loanStatus === 'Documentation') return { text: 'Complete the final documents and disburse the loan.', cta: 'Open deal', to: `/deals/${id}` }
     if (a.deal.loanStatus === 'Closed') return { text: 'The loan is fully paid.', cta: 'View deal', to: `/deals/${id}` }
@@ -271,6 +317,7 @@ export const nextStep = (a) => {
     'Inspection Pending': { text: `${a.inspection?.officer} should inspect the vehicle.`, cta: 'Open inspection', to: `/inspection/${id}` },
     'AI Valuation': { text: 'The AI is calculating three loan scenarios.', cta: 'Watch valuation', to: `/valuation/${id}` },
     'Final Decision Pending': { text: `${a.creditOfficer} should choose the final loan amount.`, cta: 'Open decision', to: `/credit/${id}` },
+    'Approval Pending': { text: `${approverOf(a)} should review and sign (level ${a.approval?.level}).`, cta: 'Open approval', to: `/approvals/${id}` },
     'Loan Offer Generated': { text: 'The offer is going out on WhatsApp.', cta: 'Open customer phone', to: 'phone' },
     'Customer Decision Pending': { text: 'The customer should accept or reject the offer.', cta: 'Open customer phone', to: 'phone' },
     'Loan Offer Rejected': { text: 'Follow up with the customer or revise the offer.', cta: 'Open follow-up', to: `/credit/${id}` },

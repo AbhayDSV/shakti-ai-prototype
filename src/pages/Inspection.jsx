@@ -5,6 +5,7 @@ import { Btn, Card, Empty, Field, PageHead, Plate, Status } from '../components/
 import { InspectionReport } from '../components/caseParts'
 import { Assistant, VehiclePhoto } from '../components/InspectionAI'
 import { analyse, PHOTO_FINDINGS, PHOTO_SLOTS, photoQuality, signature } from '../lib/inspectAI'
+import { useSign } from '../components/Approval'
 import { readFile } from '../components/Phone'
 import { PARTS, RATINGS, VEHICLE_TYPES } from '../lib/engine'
 import { fmtDate, fmtMobile } from '../lib/format'
@@ -22,6 +23,7 @@ function Form({ app }) {
   const draft = `${app.id}-${i.assignedAt}`
   const [f, setF] = useState(() => drafts.get(draft) || { regNo: v.regNo, model: v.model, year: '', category: v.type, kms: '', ratings: {}, observations: {}, accident: '', accidentNote: '', photos: {}, captions: {}, quality: {}, description: '', ai: null, checks: {}, dismissed: {}, remarks: '' })
   useEffect(() => { drafts.set(draft, f) }, [draft, f])
+  const [sign, signBox] = useSign()
   const [tried, setTried] = useState(false)
   const file = useRef(null), slot = useRef(null)
   const set = (p) => setF((x) => ({ ...x, ...(typeof p === 'function' ? p(x) : p) }))
@@ -32,7 +34,7 @@ function Form({ app }) {
   const problem = () => set({ ...clean, year: app.extracted.rc.year, kms: v.kms + 1200, ratings: { engine: 'Fair', chassis: 'Good', body: 'Fair', tyres: 'Fair', brakes: 'Good', transmission: 'Good', overall: 'Fair' }, observations: { engine: 'Oil leakage near the sump.', body: 'Dent on the front panel.' }, accident: 'Minor', accidentNote: 'Owner says the front bumper was hit last year.', photos: { front: 'damage', side: 'sample', engine: 'damage', odometer: 'sample', tyre: 'damage', chassis: 'damage' }, description: 'Engine condition is poor. Unusual knocking noise when idling. Black smoke on acceleration.', remarks: '' })
   const missing = [(!f.year || f.year < 2000 || f.year > new Date().getFullYear()) && 'year on the chassis plate', !(f.kms > 0) && 'kilometres', ...ALL.filter(([k]) => !f.ratings[k]).map(([, l]) => l.toLowerCase()), !f.accident && 'accident history', Object.keys(f.photos).length === 0 && 'at least one photo'].filter(Boolean)
   const stamp = `${f.regNo}  ${fmtDate(Date.now())}`
-  const submit = () => { setTried(true); if (missing.length) return; drafts.delete(draft); actions.submitInspection(app.id, { ...f, ai: f.ai && f.ai.sig !== signature(f) ? analyse(f) : f.ai, year: +f.year, kms: +f.kms }) }
+  const submit = () => { setTried(true); if (missing.length) return; sign({ officer: i.officer, action: 'Submit inspection report', detail: `${f.regNo}, going to ${app.creditOfficer}`, run: (auth) => { drafts.delete(draft); actions.submitInspection(app.id, { ...f, ai: f.ai && f.ai.sig !== signature(f) ? analyse(f) : f.ai, year: +f.year, kms: +f.kms }, auth) } }) }
   return (
     <div className="stack inspect">
       <Card title="Visit details" action={<div className="row"><Btn icon={Wand2} onClick={sample}>Fill with sample data</Btn><Btn icon={TriangleAlert} onClick={problem}>Fill with a problem vehicle</Btn></div>}>
@@ -53,6 +55,7 @@ function Form({ app }) {
       <Card title="5. Remarks"><Field label="Inspection remarks"><textarea rows="3" value={f.remarks} onChange={(e) => set({ remarks: e.target.value })} /></Field>
         {tried && missing.length > 0 && <p className="callout bad">Still needed: {missing.join(', ')}.</p>}
         <div className="row end"><Btn kind="primary" icon={Send} onClick={submit}>Submit inspection report</Btn></div></Card>
+      {signBox}
     </div>
   )
 }
