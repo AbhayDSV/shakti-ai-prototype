@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { Check, ExternalLink, FastForward, MessageCirclePlus } from 'lucide-react'
 import { actions, useStore } from '../store'
 import Phone from '../components/Phone'
@@ -8,13 +9,13 @@ import { LANG_NAME } from '../lib/i18n'
 import { ago, inr } from '../lib/format'
 import { go } from '../router'
 
-const INTENT = { apply: 'Wants a loan', status: 'Asks for status', emi: 'Asks about EMI', documents: 'Asks for documents', eligibility: 'Asks about eligibility', rates: 'Asks about interest', support: 'Wants a person', greet: 'Greeting', create: 'Submits application', accept: 'Accepts offer', reject: 'Rejects offer', pay: 'Wants to pay EMI', due: 'Asks for due date', details: 'Asks for loan details' }
+const INTENT = { apply: 'Wants a loan', agree: 'Gives consent', disagree: 'Refuses consent', status: 'Asks for status', emi: 'Asks about EMI', documents: 'Asks for documents', eligibility: 'Asks about eligibility', rates: 'Asks about interest', support: 'Wants a person', greet: 'Greeting', create: 'Submits application', accept: 'Accepts offer', reject: 'Rejects offer', pay: 'Wants to pay EMI', due: 'Asks for due date', details: 'Asks for loan details' }
 const show = (k, v) => (v == null ? null : ['amount', 'income', 'emi'].includes(k) ? inr(v) : k === 'kms' ? v.toLocaleString('en-IN') : k === 'regNo' ? <Plate no={v} /> : v)
 export const SCENARIOS = [['mismatch', 'Small mismatches', 'PAN and Aadhaar names differ, and the RC shows a newer year'], ['clean', 'Clean documents', 'Everything matches'], ['risk', 'High risk', 'Another owner, an existing loan and expired papers']]
 
 export default function WhatsApp() {
   const s = useStore(), t = s.threads.find((x) => x.id === s.threadId) || s.threads[0]
-  const app = s.apps.find((a) => a.id === t.appId), b = t.bot, live = ['collect', 'docs', 'review'].includes(b.mode)
+  const app = s.apps.find((a) => a.id === t.appId), b = t.bot, live = ['collect', 'consent', 'docs', 'review'].includes(b.mode)
   const draft = b.draft, last = t.trace
   const pick = (id) => { actions.selectThread(id); const th = s.threads.find((x) => x.id === id); if (th.appId) actions.focus(th.appId) }
   return (
@@ -33,7 +34,8 @@ export default function WhatsApp() {
               <div><dt>Customer’s intent</dt><dd>{last ? INTENT[last.intent] || (live ? 'Answers a question' : 'Not clear yet') : '–'}</dd></div>
             </dl>
             {live && <ul className="capture">
-              {STEPS.map((k) => <li key={k} className={draft[k] != null ? 'got' : b.step === k ? 'now' : ''}><span>{STEP_LABEL[k]}</span><b>{show(k, draft[k]) || (b.step === k ? 'Asking now' : '')}</b></li>)}
+              {STEPS.map((k) => { const now = b.step === k && b.mode === 'collect'; return <Fragment key={k}><li className={draft[k] != null ? 'got' : now ? 'now' : ''}><span>{STEP_LABEL[k]}</span><b>{show(k, draft[k]) || (now ? 'Asking now' : '')}</b></li>
+                {k === 'mobile' && <li className={draft.consent ? 'got' : b.mode === 'consent' ? 'now' : ''}><span>Consent</span><b>{draft.consent ? 'Given' : b.mode === 'consent' ? 'Asking now' : ''}</b></li>}</Fragment> })}
               {DOCS.map((d) => <li key={d.key} className={draft.docs[d.key] ? 'got' : b.doc === d.key ? 'now' : ''}><span>{d.name}</span><b>{draft.docs[d.key] ? <Check size={16} /> : b.doc === d.key ? 'Asking now' : b.skipped.includes(d.key) ? 'Will send later' : ''}</b></li>)}
             </ul>}
             {!live && app && <div className="linked"><p>This chat is linked to a lead.</p><div className="row"><b>{app.id}</b><Status s={app.status} /></div><Btn onClick={() => go(`/leads/${app.id}`)}>Open lead</Btn></div>}

@@ -55,13 +55,14 @@ function createApp(d, t) {
     id, threadId: t.id, lang: t.lang, createdAt: Date.now(), status: 'New Lead', autoAt: Date.now() + 3500, scenario: d.scenario,
     customer: { name: x.name, mobile: x.mobile, city: 'Coimbatore, Tamil Nadu', income: x.income, existingEmi: x.emi },
     vehicle: { regNo: x.regNo, model: x.model, year: x.year, ownership: x.ownership, kms: x.kms, type: inferType(x.model) },
-    requestedAmount: x.amount, docs: x.docs, creditOfficer: CREDIT_OFFICERS[d.leadSeq % 3],
+    requestedAmount: x.amount, docs: x.docs, consent: x.consent, creditOfficer: CREDIT_OFFICERS[d.leadSeq % 3],
     extracted: simulateExtraction(bot.extractable(x), d.scenario),
     verification: null, creditReview: null, inspection: null, valuation: null, offer: null, decision: null, deal: null, approval: null, returned: null, audit: [], followUps: [], clarifications: [], timeline: [],
   }
   d.apps.unshift(app)
   d.focusId = id; t.appId = id
   t.bot = { mode: 'idle', step: null, doc: null, skipped: [], draft: { docs: {} } }
+  app.timeline.push({ at: x.consent.at, actor: 'Customer', text: 'Gave consent to use personal details' })
   d.log(app, 'WhatsApp AI', 'Lead created from WhatsApp enquiry')
   d.notify({ to: 'Lead desk', text: `New lead from WhatsApp: ${x.name}, ${inr(x.amount)}.`, appId: id, route: `/leads/${id}` })
   bot.say(d, t, 'created', [id])

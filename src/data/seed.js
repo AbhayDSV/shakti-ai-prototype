@@ -44,7 +44,7 @@ function build(p, idx, now) {
   const docs = Object.fromEntries(keys.map((k, i) => [k, { key: k, file: `${k}_${p.n.split(' ')[0].toLowerCase()}.${k === 'bank' ? 'pdf' : 'jpg'}`, size: `${(1.1 + i * 0.3).toFixed(1)} MB`, image: null, at: created - (8 - i) * 60000 }]))
   const co = CREDIT_OFFICERS[idx % 3], io = INSPECTORS[idx % 3]
   const app = {
-    id, threadId, lang: p.l, createdAt: created, status: p.st, customer, vehicle, requestedAmount: p.a, docs, creditOfficer: co, scenario: p.s,
+    id, threadId, lang: p.l, createdAt: created, status: p.st, customer, vehicle, requestedAmount: p.a, docs, consent: { at: created - 9.5 * 60000, by: 'Button', lang: p.l }, creditOfficer: co, scenario: p.s,
     extracted: simulateExtraction({ name: p.n, regNo: p.r, model: p.v, year: p.y, ownership: p.o, income: p.i, city: p.c }, p.s),
     verification: null, creditReview: null, inspection: null, valuation: null, offer: null, decision: null, deal: null, followUps: [], clarifications: [], timeline: [],
   }
@@ -56,6 +56,9 @@ function build(p, idx, now) {
 
   msg(created - 12 * 60000, 'customer', { en: 'I want a loan for my used vehicle.', hin: 'Mujhe apni gaadi par loan chahiye.', ta: 'எனக்கு வண்டி கடன் வேண்டும்.' }[p.l])
   msg(created - 12 * 60000 + 5000, 'bot', pack.start())
+  msg(created - 10 * 60000, 'bot', pack.consent(first), { ...withBtns(['agree', 'disagree']), answered: 'agree' })
+  msg(app.consent.at, 'customer', pack.btn.agree)
+  log(app.consent.at, 'Customer', 'Gave consent to use personal details')
   keys.forEach((k) => msg(docs[k].at, 'customer', '', { type: 'doc', doc: docs[k], data: app.extracted[k], uploadedAt: docs[k].at }))
   msg(created, 'bot', pack.created(id))
   log(created, 'WhatsApp AI', 'Lead created from WhatsApp enquiry')

@@ -68,6 +68,24 @@ const askStep = (d, t) => {
   const k = t.bot.step
   say(d, t, k, k === 'mobile' ? [t.bot.draft.name.split(' ')[0]] : [], k === 'ownership' ? ['own1', 'own2', 'own3'] : undefined)
 }
+/* Consent comes right after the name and mobile number. Vehicle, income and documents are asked for only once the customer agrees. */
+const CONSENT = ['agree', 'disagree']
+const NO = /\b(disagree|(do not|don'?t|not) (agree|consent|accept)|(sehmat|manzoor|agree) (nahi|nahin))\b|सहमत नहीं|मंज़?ूर नहीं|சம்மதிக்கவில்லை|சம்மதம் இல்லை|^\s*(no|nope|nahi|nahin|नहीं|இல்லை)[\s.!]*$/i
+const YES = /^\s*(yes|ok|okay|haan|han|ha|ji|हाँ|हां|जी|ஆம்|சரி)([\s,]+(ji|जी))?[\s.!]*$|^\s*((yes|ok|okay|haan|ji|हाँ|हां|जी|ஆம்)[\s,]+(ji[\s,]+|जी[\s,]+)?)?(i (agree|consent|accept)|agreed?|(main |mai |mujhe )?(sehmat|manzoor)( hoon| hu| hai)?|(मैं )?सहमत( हूँ| हूं)?|(मुझे )?मंज़?ूर( है)?|(நான் )?சம்மதிக்கிறேன்|சம்மதம்)[\s.!।]*$/i
+const askConsent = (d, t) => { t.bot.mode = 'consent'; say(d, t, 'consent', [t.bot.draft.name.split(' ')[0]], CONSENT) }
+function settleConsent(d, t, agreed, by) {
+  t.messages.forEach((m) => { if (!m.answered && m.buttons?.some((b) => b.id === 'agree')) m.answered = agreed ? 'agree' : 'disagree' })
+  if (!agreed) {
+    t.bot = { mode: 'idle', step: null, doc: null, skipped: [], draft: { docs: {} } }
+    if (!t.appId) t.name = t.mobile = null
+    return say(d, t, 'consentNo', [], ['apply'])
+  }
+  t.bot.draft.consent = { at: Date.now(), by, lang: t.lang }
+  say(d, t, 'consentOk')
+  if (t.bot.step) { t.bot.mode = 'collect'; return askStep(d, t) }
+  t.bot.mode = 'docs'
+  askDoc(d, t)
+}
 const nextDoc = (t) => DOCS.find((x) => !t.bot.draft.docs[x.key] && !t.bot.skipped.includes(x.key))
 const askDoc = (d, t, delay) => {
   const next = nextDoc(t)
@@ -126,6 +144,12 @@ export function handleText(d, t, text, extra = {}) {
     return say(d, t, 'clarified')
   }
   if (b.mode === 'reason') return recordReason(d, t, text)
+  if (b.mode === 'consent') {
+    if (NO.test(text)) return settleConsent(d, t, false, 'Typed reply')
+    if (YES.test(text)) return settleConsent(d, t, true, 'Typed reply')
+    if (intent && !['greet', 'apply'].includes(intent)) answer(d, t, intent)
+    return say(d, t, 'consentAgain', [], CONSENT)
+  }
   if (b.mode === 'collect') {
     const v = parsers[b.step](text)
     const isQuestion = /\?|？/.test(text) || (b.step === 'name' && intent && intent !== 'greet')
@@ -149,7 +173,7 @@ function acceptStep(d, t, v) {
   b.draft[b.step] = v
   if (b.step === 'name') t.name = v
   if (b.step === 'mobile') t.mobile = v
-  if (i < STEPS.length - 1) { b.step = STEPS[i + 1]; askStep(d, t) }
+  if (i < STEPS.length - 1) { b.step = STEPS[i + 1]; b.step === 'regNo' && !b.draft.consent ? askConsent(d, t) : askStep(d, t) }
   else { b.step = null; b.mode = 'docs'; say(d, t, 'docsIntro'); askDoc(d, t) }
 }
 
@@ -187,6 +211,7 @@ export function handleButton(d, t, msgId, btnId) {
   if (!m || m.answered) return
   const app = appOf(d, t)
   if ((btnId === 'accept' || btnId === 'reject') && app?.status !== 'Customer Decision Pending') return
+  if (CONSENT.includes(btnId) && t.bot.mode !== 'consent') return
   m.answered = btnId
   pushMsg(d, t, { from: 'customer', type: 'text', text: m.buttons.find((b) => b.id === btnId).label, viaButton: true })
   t.trace = { lang: t.lang, intent: btnId, heard: null }
@@ -195,7 +220,9 @@ export function handleButton(d, t, msgId, btnId) {
     if (t.bot.mode !== 'docs') return
     t.bot.skipped.push(t.bot.doc); say(d, t, 'later', [docLabel(t.lang, t.bot.doc)]); return askDoc(d, t)
   }
-  if (btnId === 'create') return t.bot.mode === 'review' ? d.createApp(t) : undefined
+  if (CONSENT.includes(btnId)) return settleConsent(d, t, btnId === 'agree', 'Button')
+  // An enquiry that was saved before the consent step existed is asked now.
+  if (btnId === 'create') return t.bot.mode !== 'review' ? undefined : t.bot.draft.consent ? d.createApp(t) : askConsent(d, t)
   if (btnId === 'accept') return d.customerAccepts(app, t)
   if (btnId === 'reject') { d.customerRejects(app, t); t.bot.mode = 'reason'; return say(d, t, 'whyReject', [], ['rr_amount', 'rr_rate', 'rr_other']) }
   if (btnId.startsWith('rr_')) return recordReason(d, t, P.en.btn[btnId])
@@ -220,8 +247,9 @@ export function autoFill(d, t) {
   if (['idle', 'clarify', 'reason'].includes(t.bot.mode)) handleText(d, t, OPENERS.find((o) => o.lang === t.lang)?.text || OPENERS[0].text)
   flushQueue(d, t, true)
   let guard = 0
-  while (['collect', 'docs'].includes(t.bot.mode) && guard++ < 40) {
-    if (t.bot.mode === 'collect') {
+  while (['collect', 'consent', 'docs'].includes(t.bot.mode) && guard++ < 40) {
+    if (t.bot.mode === 'consent') handleButton(d, t, t.messages.findLast((m) => m.buttons && !m.answered).id, 'agree')
+    else if (t.bot.mode === 'collect') {
       if (t.bot.step === 'ownership') handleButton(d, t, t.messages.findLast((m) => m.buttons && !m.answered).id, personaFor(t).ownership)
       else handleText(d, t, personaFor(t)[t.bot.step])
     } else handleUpload(d, t, nextDoc(t).key)

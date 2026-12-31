@@ -23,7 +23,8 @@ npm run dev      # open http://localhost:5173
 
 ```mermaid
 flowchart LR
-  A[WhatsApp enquiry] --> B[Lead]
+  A[WhatsApp enquiry] --> O[Customer gives consent]
+  O --> B[Lead]
   B --> C[AI document check]
   C --> D[Credit review]
   D --> E[Vehicle inspection]
@@ -61,13 +62,15 @@ flowchart LR
 
 The WhatsApp assistant replies in English, Hindi, Hinglish and Tamil, based on the language the customer writes in.
 
+After the name and mobile number, the assistant explains what it collects and why, and asks for consent. It asks about the vehicle, income and documents only if the customer agrees. If the customer does not agree, the enquiry stops and no lead is created. The time and method of consent are shown on the lead.
+
 ## Demo script (about 10 minutes)
 
 When an officer passes a case on, a signing box opens. The demo PIN or OTP is shown there; click **Fill in**, then **Confirm and sign**.
 
 The bar at the top always shows the next step and a button that takes you there.
 
-1. **WhatsApp Assistant:** tap a suggested message, then answer the questions and send the sample documents. To save time, use **Fill in the rest of the enquiry**. Finish by creating the loan application.
+1. **WhatsApp Assistant:** tap a suggested message, then answer the questions. After the name and mobile number, the assistant asks for consent. Tap **I agree** (shown in the customer's language) to continue, then send the sample documents. To save time, use **Fill in the rest of the enquiry**. Finish by creating the loan application.
 2. **Document Verification:** starts by itself after a few seconds. The report then goes to the credit officer.
 3. **Credit Officer:** review the report, choose an investigating officer and click **Approve and assign inspection**.
 4. **Vehicle Inspection:** click **Fill with a problem vehicle**, then **Analyse with AI**. Submit the report. For a healthy vehicle, use **Fill with sample data** instead.
@@ -140,6 +143,7 @@ The AI never blocks or changes a decision. If it marks a decision as highly unus
 | Area | In this prototype | A live system would need |
 | --- | --- | --- |
 | WhatsApp | A chat screen inside the app | WhatsApp Business API |
+| Customer consent | Sample wording, saved in the browser with the time | Wording approved by the legal team, a full privacy notice, a secure consent record and a working way to withdraw consent |
 | Voice notes | Three ready-made notes; nothing is recorded | Speech-to-text service |
 | Understanding messages | Keyword rules | A language model |
 | Document reading | Results are generated. Uploaded files are shown but not read | OCR and KYC services |
