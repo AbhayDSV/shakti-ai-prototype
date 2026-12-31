@@ -3,9 +3,10 @@
 import { useSyncExternalStore } from 'react'
 import { seedState, newThread } from './data/seed'
 import { CREDIT_OFFICERS } from './data/officers'
-import { approverOf, CHECK_MS, checkingOf, record, signOff } from './lib/approval'
+import { approverOf, CHECK_MS, checkingOf, previousOf, record, signOff } from './lib/approval'
+import { firstDueFor } from './lib/letter'
 import { checkDecision } from './lib/anomaly'
-import { DOCS, docName, simulateExtraction, buildReport, runValuation, inferType, emiOf, firstDueDate, addMonths, periodsOf } from './lib/engine'
+import { DOCS, docName, simulateExtraction, buildReport, runValuation, inferType, emiOf, addMonths, periodsOf } from './lib/engine'
 import * as bot from './lib/bot'
 import { docLabel, questionFor, reasonIn } from './lib/i18n'
 import { inr } from './lib/format'
@@ -173,7 +174,7 @@ export const actions = {
     record(a, { officer: by, action: 'Rejected', comment: remarks ? `${reason}. ${remarks}` : reason, auth, amount: approverOf(a) ? amount : null, to: 'Customer', ai })
     if (ai.level !== 'None') d.notify({ to: 'Internal audit', text: `Unusual rejection by ${by} for ${a.customer.name}.`, appId: id, route: `/approvals/${id}` })
     a.creditReview = { ...(a.creditReview || {}), decision: 'rejected', by, at: Date.now(), reason, remarks }
-    a.status = 'Application Rejected'
+    a.status = 'Application Rejected'; a.returned = null
     d.log(a, by, `Rejected: ${reason}`)
     bot.say(d, thr(d, a), 'rejected', [firstName(a), reasonIn(thr(d, a).lang, reason)])
   }),
@@ -200,6 +201,7 @@ export const actions = {
     const a = A(d, id), officer = approverOf(a)
     if (!officer || checkingOf(a)) return
     const e = signOff(a, { officer, comment, auth })
+    a.returned = null
     d.log(a, officer, 'Approved the loan')
     passOn(d, a, e)
     if (!a.approval.level) { a.status = 'Loan Offer Generated'; a.sendAt = a.approval.checkAt + 2500 }
@@ -207,11 +209,14 @@ export const actions = {
   sendBack: (id, comment, auth) => auth && act((d) => {
     const a = A(d, id), officer = approverOf(a)
     if (!officer || checkingOf(a)) return
-    record(a, { officer, action: 'Sent back', comment, auth, to: a.creditOfficer, amount: a.offer.amount, scenario: a.offer.scenario })
-    a.approval = null; a.returned = { by: officer, comment, at: Date.now() }
-    a.status = 'Final Decision Pending'
-    d.log(a, officer, `Sent back to ${a.creditOfficer}: ${comment}`)
-    d.notify({ to: a.creditOfficer, text: `${officer} sent back ${a.customer.name}’s loan. See the comment.`, appId: id, route: `/credit/${id}` })
+    const to = previousOf(a), level = a.approval.level - 1
+    record(a, { officer, action: 'Sent back', comment, auth, to, amount: a.offer.amount, scenario: a.offer.scenario })
+    // One step back only: a senior officer checks again, or the credit officer revises the amount.
+    a.returned = { by: officer, to, comment, at: Date.now() }
+    a.approval = level ? { level, at: Date.now() } : null
+    a.status = level ? 'Approval Pending' : 'Final Decision Pending'
+    d.log(a, officer, `Sent back to ${to} for further verification: ${comment}`)
+    d.notify({ to, text: `${officer} sent back ${a.customer.name}’s loan for further verification.`, appId: id, route: `/${level ? 'approvals' : 'credit'}/${id}` })
   }),
   followUp: (id, kind, note) => act((d) => {
     const a = A(d, id)
@@ -226,11 +231,23 @@ export const actions = {
     bot.say(d, thr(d, a), 'revise')
   }),
   toggleCheck: (id, k) => act((d) => { const a = A(d, id); a.deal.checklist[k] = !a.deal.checklist[k] }),
+  // The letter goes out once every document is cleared, and always before the money is released.
+  sendLetter: (id) => act((d) => {
+    const a = A(d, id), dl = a.deal
+    if (dl.letter || dl.loanStatus !== 'Documentation') return
+    Object.keys(dl.checklist).forEach((k) => { dl.checklist[k] = true })
+    dl.letter = { no: `LL-${dl.id.replace(/\D/g, '')}`, at: Date.now(), firstDue: firstDueFor(a.offer) }
+    d.focusId = id; d.threadId = a.threadId
+    d.log(a, 'Operations', 'Final documents cleared')
+    d.log(a, 'WhatsApp AI', `Loan letter ${dl.letter.no} sent to the customer`)
+    bot.say(d, thr(d, a), 'letter', [firstName(a), a.offer.amount], undefined, { type: 'letter' })
+  }),
   disburse: (id) => act((d) => {
     const a = A(d, id), dl = a.deal
-    Object.keys(dl.checklist).forEach((k) => { dl.checklist[k] = true })
+    if (!dl.letter || dl.disbursedAt) return
     dl.loanStatus = 'Active'; dl.disbursedAt = Date.now()
-    dl.nextDue = a.offer.frequency === 'Quarterly' ? addMonths(firstDueDate(), 2) : firstDueDate()
+    // Keep the date printed in the letter unless it has come too close.
+    dl.nextDue = dl.letter.firstDue - Date.now() > 5 * 864e5 ? dl.letter.firstDue : firstDueFor(a.offer)
     d.log(a, 'Operations', `Loan disbursed: ${inr(a.offer.amount)}`)
     bot.say(d, thr(d, a), 'disbursed', [a.offer.amount, dl.nextDue, a.offer.emi])
   }),
@@ -303,7 +320,7 @@ export const nextStep = (a) => {
   const id = a.id, checking = checkingOf(a)
   if (checking) return { text: `The AI is checking ${checking.officer}’s decision before the case moves on.`, cta: 'Watch AI check', to: `/approvals/${id}` }
   if (a.deal) {
-    if (a.deal.loanStatus === 'Documentation') return { text: 'Complete the final documents and disburse the loan.', cta: 'Open deal', to: `/deals/${id}` }
+    if (a.deal.loanStatus === 'Documentation') return { text: a.deal.letter ? 'The loan letter is with the customer. Disburse the loan.' : 'Complete the final documents and send the loan letter.', cta: 'Open deal', to: `/deals/${id}` }
     if (a.deal.loanStatus === 'Closed') return { text: 'The loan is fully paid.', cta: 'View deal', to: `/deals/${id}` }
     return a.deal.reminders.length > a.deal.payments.filter((p) => p.at > a.deal.reminders.at(-1)?.at).length
       ? { text: 'An EMI reminder is with the customer. Pay it on the phone.', cta: 'Open customer phone', to: 'phone' }
@@ -317,7 +334,7 @@ export const nextStep = (a) => {
     'Inspection Pending': { text: `${a.inspection?.officer} should inspect the vehicle.`, cta: 'Open inspection', to: `/inspection/${id}` },
     'AI Valuation': { text: 'The AI is calculating three loan scenarios.', cta: 'Watch valuation', to: `/valuation/${id}` },
     'Final Decision Pending': { text: `${a.creditOfficer} should choose the final loan amount.`, cta: 'Open decision', to: `/credit/${id}` },
-    'Approval Pending': { text: `${approverOf(a)} should review and sign (level ${a.approval?.level}).`, cta: 'Open approval', to: `/approvals/${id}` },
+    'Approval Pending': { text: a.returned ? `${approverOf(a)} should check again. ${a.returned.by} sent it back.` : `${approverOf(a)} should review and sign (level ${a.approval?.level}).`, cta: 'Open approval', to: `/approvals/${id}` },
     'Loan Offer Generated': { text: 'The offer is going out on WhatsApp.', cta: 'Open customer phone', to: 'phone' },
     'Customer Decision Pending': { text: 'The customer should accept or reject the offer.', cta: 'Open customer phone', to: 'phone' },
     'Loan Offer Rejected': { text: 'Follow up with the customer or revise the offer.', cta: 'Open follow-up', to: `/credit/${id}` },

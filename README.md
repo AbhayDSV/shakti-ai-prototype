@@ -31,9 +31,12 @@ flowchart LR
   F --> G[Credit officer recommends]
   G --> L[Approval by 2 or 3 senior officers]
   L -->|Approved| H[WhatsApp offer]
-  L -->|Sent back| G
+  L -->|Sent back one step| L
+  L -->|Level 1 sends back| G
   L -->|Rejected| X
-  H -->|Accepts| I[Deal and disbursement]
+  H -->|Accepts| M[Final documents cleared]
+  M --> N[Loan letter on WhatsApp]
+  N --> I[Disbursement]
   I --> J[EMI reminders and payment]
   H -->|Rejects| K[Follow-up]
   K -->|Revised offer| G
@@ -53,7 +56,7 @@ flowchart LR
 | Vehicle Inspection | Investigating officer | Inspection form, photos and an optional AI assistant |
 | Loan Valuation | Credit officer | Vehicle value, three loan scenarios and AI insights from the inspection |
 | Loan Approvals | Senior officers | Multi-level approval, AI anomaly check and audit trail |
-| Deal Management | Loan servicing | Final documents, disbursement and payment history |
+| Deal Management | Loan servicing | Final documents, loan letter, disbursement and payment history |
 | EMI and Payments | Loan servicing | Due and overdue EMIs, reminders and collections |
 
 The WhatsApp assistant replies in English, Hindi, Hinglish and Tamil, based on the language the customer writes in.
@@ -72,7 +75,7 @@ The bar at the top always shows the next step and a button that takes you there.
 6. **Credit Officer:** choose or change the amount, then click **Sign and send for approval**.
 7. **Loan Approvals:** read the AI anomaly check, then approve, send back or reject at each level. After the last approval, the offer goes to the customer on WhatsApp.
 8. **Customer phone:** accept or reject the offer. If it is rejected, the credit officer can follow up and send a revised offer.
-9. **Deal Management:** complete the documents and disburse the loan. Send an EMI reminder, then pay it on the customer's phone.
+9. **Deal Management:** click **Complete all and send loan letter**. The customer gets the letter on WhatsApp and can download it as a PDF. Then disburse the loan. Send an EMI reminder, then pay it on the customer's phone.
 
 ### Presenter tips
 
@@ -101,7 +104,7 @@ This is the first customer suggested in the demo. The vehicle's age is part of t
 
 5. **Recommendation.** The credit officer picks an amount and signs. Going above the Worst-Case amount needs a written reason.
 6. **Approval.** The Branch Credit Manager and the Regional Credit Head approve and sign. The AI finds nothing unusual, and the loan is below ₹10,00,000, so a third approval is not needed.
-7. **Deal.** The offer goes out, Abhay accepts on WhatsApp, the loan is disbursed, and the first EMI is paid from a reminder.
+7. **Deal.** The offer goes out, Abhay accepts on WhatsApp and gets the loan letter once the final documents are cleared. The loan is then disbursed, and the first EMI is paid from a reminder.
 
 For a detailed example of the AI inspection step, see [AI_INSPECTION_README.md](AI_INSPECTION_README.md).
 
@@ -115,7 +118,7 @@ No single officer can approve a loan. After the credit officer's recommendation,
 | 2 | Regional Credit Head | Every loan |
 | 3 | Chief Credit Officer | The loan is ₹10,00,000 or more, is above the Worst-Case limit, or the AI marked a decision as highly unusual |
 
-Each senior officer can approve, reject, or send the case back to the credit officer with a comment.
+Each senior officer can approve, reject, or send the case back with a comment. A case that is sent back goes one step back, to the previous officer, for further verification. It is not rejected. That officer checks again and approves with a comment, or sends it back one more step. Level 1 sends it back to the credit officer, who can change the amount.
 
 **What the AI checks.** Every recommendation, approval and rejection is compared with 60 past decisions by the same officer and with decisions by other officers. The check runs for a few seconds on screen when the case is passed on, and shows what it is comparing. The next officer can decide only after it ends. The AI points out when:
 
@@ -146,6 +149,7 @@ The AI never blocks or changes a decision. If it marks a decision as highly unus
 | Anomaly check | Fixed rules on made-up past decisions | Real loan history and tested models |
 | Officer signing | Demo PINs and codes shown on screen; a drawn signature with no certificate | Secure sign-in, SMS OTP and certificate-based digital signatures |
 | Audit trail | Kept in the browser and cleared by **Reset demo** | A protected server log that cannot be changed |
+| Loan letter | A PDF made in the browser and marked as a demo | An approved letter format, a certificate-based signature and the Key Facts Statement |
 | Payments | A dummy payment screen; no money moves | Payment gateway |
 | Sign-in | None. Anyone can open every page | User accounts and access rights |
 
@@ -164,6 +168,7 @@ Built with React 19 and Vite 8, in JavaScript. There are no automated tests in t
 | `src/lib/engine.js` | Document checks, risk score, valuation, scenarios and EMI maths |
 | `src/lib/inspectAI.js` | Inspection assistant: fault rules, checks and repair costs |
 | `src/lib/approval.js` | Approval levels, sign-off and audit entries |
+| `src/lib/letter.js` | Loan letter layout and PDF |
 | `src/lib/anomaly.js` | AI anomaly check |
 | `src/data/seed.js` | Sample customers and loans |
 | `src/data/officers.js` | Officers, roles and demo PINs |

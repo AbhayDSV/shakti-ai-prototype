@@ -62,8 +62,8 @@ export function checkDecision(app, { officer, result, amount, scenario, comment 
     }
   }
   if (senior && result === 'Approved') {
-    const flagged = earlier.filter((e) => e.ai?.level === 'High')
-    if (flagged.length) add('Medium', 'Approved after an AI warning', `The decision by ${flagged.map((e) => e.officer).join(' and ')} was already marked as highly unusual. ${first}’s comment: “${comment.trim() || 'none'}”`)
+    const flagged = [...new Set(earlier.filter((e) => e.ai?.level === 'High' && e.officer !== officer).map((e) => e.officer))]
+    if (flagged.length) add('Medium', 'Approved after an AI warning', `The decision by ${flagged.join(' and ')} was already marked as highly unusual. ${first}’s comment: “${comment.trim() || 'none'}”`)
   }
   findings.sort((a, b) => (a.level === 'High' ? 0 : 1) - (b.level === 'High' ? 0 : 1))
   const same = mine.length - against.length

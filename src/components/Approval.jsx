@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { BrainCircuit, Check, CheckCircle2, Circle, Loader2, ShieldCheck, TriangleAlert, XCircle } from 'lucide-react'
 import { actions } from '../store'
 import { APPROVERS, officerOf } from '../data/officers'
-import { CHECK_MS, checkingOf, roundOf, thirdLevelReasons, approverOf } from '../lib/approval'
+import { CHECK_MS, checkingOf, roundOf, standingOf, thirdLevelReasons, approverOf } from '../lib/approval'
 import { REASONS } from '../lib/i18n'
 import { fmtDate, fmtDateTime, inr } from '../lib/format'
 import { Avatar, Btn, Card, Empty, Field, Modal, useNow } from './ui'
@@ -77,15 +77,17 @@ export function RejectForm({ app, onCancel }) {
 
 /* ---------- Approval path ---------- */
 export function ApprovalPath({ app }) {
-  const checking = checkingOf(app), round = roundOf(app), why = thirdLevelReasons(app), closed = round.some((e) => e.action === 'Rejected' || e.action === 'Sent back')
+  const checking = checkingOf(app), { done, sent } = standingOf(app), why = thirdLevelReasons(app), closed = Object.values(done).some((e) => e.action === 'Rejected')
+  const order = [app.creditOfficer, ...APPROVERS], current = checking ? null : approverOf(app) || (app.returned && app.status === 'Final Decision Pending' ? app.creditOfficer : null)
   return (
-    <ol className="path">{[app.creditOfficer, ...APPROVERS].map((name, i) => {
-      const e = round.find((x) => x.officer === name), next = checking && !e && round.length === i, now = !checking && approverOf(app) === name, off = !e && !now && !next && (closed || (i === 3 && !why.length && !checking))
+    <ol className="path">{order.map((name, i) => {
+      const e = done[name], back = sent[name], next = checking && !e && order.indexOf(checking.officer) + 1 === i, now = current === name, off = !e && !now && !back && !next && (closed || (i === 3 && !why.length && !checking))
       return (
         <li key={name} className={now ? 'now' : off ? 'off' : ''}>
-          <em className={`tag ${e ? (/Rejected|Sent back/.test(e.action) ? 'bad' : 'good') : now ? 'warn' : 'info'}`}>{e ? e.action : now ? 'Reviewing now' : next ? 'After the AI check' : off ? (closed ? 'Not reached' : 'Not needed') : 'Waiting'}</em>
+          <em className={`tag ${e ? (e.action === 'Rejected' ? 'bad' : 'good') : now || back ? 'warn' : 'info'}`}>{e ? e.action : now ? (app.returned ? 'Checking again' : 'Reviewing now') : back && !next ? 'Sent back' : next ? 'After the AI check' : off ? (closed ? 'Not reached' : 'Not needed') : 'Waiting'}</em>
           <b>{name}</b><small>{i ? `Level ${i}, ` : ''}{officerOf(name).role}</small>
-          {e && <small>{fmtDateTime(e.at)}</small>}
+          {(e || (back && !now)) && <small>{fmtDateTime((e || back).at)}</small>}
+          {back && !now && !next && <small>Waiting for {current || back.to}</small>}
           {i === 3 && !e && !closed && <small>{why.length && !checking ? `Needed because ${why.join(' and ')}.` : 'Only for large or unusual loans.'}</small>}
         </li>
       )
@@ -116,7 +118,7 @@ export function CheckRunning({ app }) {
   // Bring the check into view, after the page's own scroll to the top.
   useEffect(() => { const t = setTimeout(() => top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); return () => clearTimeout(t) }, [])
   const split = (yes, all) => { const same = e.action === 'Rejected' ? all - yes : yes; return `${same} approved, ${all - same} rejected` }
-  const warned = roundOf(app).filter((x) => x !== e && x.ai?.level === 'High').length
+  const warned = roundOf(app).filter((x) => x.officer !== e.officer && x.ai?.level === 'High').length
   const steps = [
     [`Opening ${e.officer}’s past record`, `${a.compared} past loan decisions found`],
     ['Finding similar applications', a.similar ? `${a.similar} close matches on bureau score, EMIs, document checks and inspection` : 'No close match found'],

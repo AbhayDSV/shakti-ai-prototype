@@ -121,6 +121,9 @@ function build(p, idx, now) {
         const due = addMonths(app.deal.nextDue, -i * step)
         app.deal.payments.push({ no: p.paid - i + 1, dueDate: due, at: due - (i % 3) * DAY + 3600e3, amount: app.offer.emi, mode: ['UPI', 'Net banking', 'NACH auto-debit'][i % 3], ref: `SFR${884100 + idx * 13 + i}` })
       }
+      app.deal.letter = { no: `LL-${dealId.slice(3)}`, at: acc + 2.5 * DAY, firstDue: app.deal.payments[0].dueDate }
+      log(app.deal.letter.at, 'WhatsApp AI', `Loan letter ${app.deal.letter.no} sent to the customer`)
+      msg(app.deal.letter.at, 'bot', pack.letter(first, app.offer.amount), { type: 'letter' })
       log(app.deal.disbursedAt, 'Operations', 'Loan disbursed')
       msg(app.deal.disbursedAt, 'bot', pack.disbursed(app.offer.amount, app.deal.payments[0].dueDate, app.offer.emi))
     }

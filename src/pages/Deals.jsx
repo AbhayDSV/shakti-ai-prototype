@@ -1,9 +1,10 @@
 import { useEffect } from 'react'
-import { ArrowLeft, BellRing, Banknote, Handshake, Wallet } from 'lucide-react'
+import { ArrowLeft, BellRing, Banknote, FileText, Handshake, Wallet } from 'lucide-react'
 import { actions, useStore } from '../store'
 import { Avatar, Btn, Card, Empty, Kpi, KV, PageHead, Plate, Ring, Status, Timeline } from '../components/ui'
 import { outstandingAfter, periodsOf } from '../lib/engine'
-import { fmtDate, fmtMobile, inr, inrShort } from '../lib/format'
+import { fmtDate, fmtDateTime, fmtMobile, inr, inrShort } from '../lib/format'
+import { LetterLine } from '../components/Letter'
 import { go } from '../router'
 import { openPhone } from '../components/dock'
 
@@ -35,7 +36,10 @@ function Deal({ app }) {
         <dl>{[['Loan amount', inr(o.amount)], ['Outstanding', d.disbursedAt ? inr(outstandingAfter(o, paid)) : 'Not disbursed'], [o.frequency === 'Quarterly' ? 'Quarterly instalment' : 'Monthly EMI', inr(o.emi)], ['Next due', d.nextDue ? fmtDate(d.nextDue) : d.loanStatus === 'Closed' ? 'Fully paid' : 'After disbursement']].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         <Ring pct={(paid / total) * 100}><strong>{paid}</strong><small>of {total} paid</small></Ring>
       </section>
-      {d.loanStatus === 'Documentation' && <Card title="Final documents and disbursement" sub="Tick each item as it is done, or complete them all at once for the demo" className="decide"><ul className="ticks">{CHECKS.map(([k, l]) => <li key={k}><label><input type="checkbox" checked={d.checklist[k]} onChange={() => actions.toggleCheck(app.id, k)} />{l}</label></li>)}</ul><div className="row end"><Btn kind="primary" icon={Banknote} onClick={() => actions.disburse(app.id)}>{Object.values(d.checklist).every(Boolean) ? `Disburse ${inr(o.amount)}` : `Complete all and disburse ${inr(o.amount)}`}</Btn></div></Card>}
+      {d.loanStatus === 'Documentation' && <Card title="Final documents" sub={d.letter ? 'All documents are cleared' : 'Tick each item as it is cleared, or complete them all at once for the demo'} className={d.letter ? '' : 'decide'}><ul className="ticks">{CHECKS.map(([k, l]) => <li key={k}><label><input type="checkbox" checked={d.checklist[k]} disabled={!!d.letter} onChange={() => actions.toggleCheck(app.id, k)} />{l}</label></li>)}</ul>
+        {!d.letter && <div className="row end"><Btn kind="primary" icon={FileText} onClick={() => { actions.sendLetter(app.id); openPhone(app) }}>{Object.values(d.checklist).every(Boolean) ? 'Send loan letter on WhatsApp' : 'Complete all and send loan letter'}</Btn></div>}</Card>}
+      {d.letter && <Card title="Loan letter" sub={`${d.letter.no}, sent on WhatsApp ${fmtDateTime(d.letter.at)}`} className={d.disbursedAt ? '' : 'decide'}><LetterLine app={app}><p>{d.disbursedAt ? 'The customer received this letter before the loan was disbursed.' : 'The customer can open and download the letter in the chat. The loan can now be disbursed.'}</p></LetterLine>
+        {!d.disbursedAt && <div className="row end"><Btn kind="primary" icon={Banknote} onClick={() => actions.disburse(app.id)}>Disburse {inr(o.amount)}</Btn></div>}</Card>}
       <div className="grid2">
         <Card title="Loan"><KV items={[['Approved amount', inr(o.amount)], ['Interest', `${o.rate}% a year`], ['Tenure', `${o.tenure} months`], [o.frequency === 'Quarterly' ? 'Instalment' : 'EMI', inr(o.emi)], ['Payment', o.frequency], ['Next due', d.nextDue ? fmtDate(d.nextDue) : d.loanStatus === 'Closed' ? 'Fully paid' : 'After disbursement'], ['Outstanding', d.disbursedAt ? inr(outstandingAfter(o, paid)) : 'Not disbursed'], ['Disbursed on', d.disbursedAt ? fmtDate(d.disbursedAt) : 'Pending']]} />
           <div className="paidbar"><div className="progress"><i style={{ width: `${(paid / total) * 100}%` }} /></div><small>{paid} of {total} instalments paid</small></div></Card>

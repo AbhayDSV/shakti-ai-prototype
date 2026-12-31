@@ -3,11 +3,12 @@ import { ArrowLeft, BadgeCheck, MoreVertical, Phone as Call, Paperclip, Mic, Sen
 import { actions, useStore } from '../store'
 import { DOCS, docName } from '../lib/engine'
 import { suggestions } from '../lib/bot'
-import { OPENERS, LANG_NAME } from '../lib/i18n'
+import { OPENERS, LANG_NAME, LETTER_BTN } from '../lib/i18n'
 import { fmtTime, fmtDate, inr } from '../lib/format'
 import { Modal, useNow } from './ui'
 import { Logo } from './art'
 import DocPreview from './DocPreview'
+import { LetterBubble, LetterView } from './Letter'
 
 const rich = (s) => s.split(/(\*[^*\n]+\*)/).map((p, i) => (/^\*.+\*$/.test(p) ? <b key={i}>{p.slice(1, -1)}</b> : p))
 
@@ -54,7 +55,7 @@ function PaySheet({ m, tid, onClose }) {
 export default function Phone({ threadId, compact }) {
   const s = useStore()
   const t = s.threads.find((x) => x.id === threadId) || s.threads[0]
-  const [text, setText] = useState(''), [sheet, setSheet] = useState(null), [view, setView] = useState(null), [pay, setPay] = useState(null)
+  const [text, setText] = useState(''), [sheet, setSheet] = useState(null), [view, setView] = useState(null), [letter, setLetter] = useState(null), [pay, setPay] = useState(null)
   const body = useRef(null), fileRef = useRef(null), pickKey = useRef(null)
   const app = s.apps.find((a) => a.id === t.appId)
   const typing = t.queue.length > 0
@@ -65,7 +66,7 @@ export default function Phone({ threadId, compact }) {
     el.scrollTo({ top: el.scrollHeight, behavior: shown.current === t.id ? 'smooth' : 'instant' })
     shown.current = t.id
   }, [t.messages.length, typing, t.id])
-  useEffect(() => { setSheet(null); setPay(null); setText('') }, [t.id])
+  useEffect(() => { setSheet(null); setPay(null); setLetter(null); setText('') }, [t.id])
 
   const send = (v = text) => { if (!v.trim()) return; actions.sendText(t.id, v.trim()); setText('') }
   const canUpload = t.bot.mode === 'docs' || t.bot.mode === 'review' || (t.bot.mode === 'idle' && app)
@@ -94,6 +95,7 @@ export default function Phone({ threadId, compact }) {
                 {sep && <div className="wa-day">{d === fmtDate(Date.now()) ? 'Today' : d}</div>}
                 <div className={`wa-m ${m.from} ${Date.now() - m.at < 1200 ? 'new' : ''}`}>
                   <div className="wa-bub">
+                    {m.type === 'letter' && app?.deal?.letter && <LetterBubble app={app} onOpen={setLetter} label={LETTER_BTN[t.lang]} />}
                     {m.type === 'doc' && <DocBubble m={m} onOpen={setView} />}
                     {m.voice && <div className="wa-voice"><Play size={18} fill="currentColor" /><i>{Array.from({ length: 26 }, (_, i) => <u key={i} style={{ height: 4 + ((i * 7) % 13) }} />)}</i><small>0:0{m.voice}</small></div>}
                     {m.text && <p>{m.voice && <small className="wa-tr">Transcribed by AI</small>}{rich(m.text)}</p>}
@@ -118,6 +120,7 @@ export default function Phone({ threadId, compact }) {
         <input ref={fileRef} type="file" accept="image/*,.pdf" hidden onChange={async (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) actions.upload(t.id, pickKey.current, await readFile(f)) }} />
         {pay && <PaySheet m={pay} tid={t.id} onClose={() => setPay(null)} />}
       </div>
+      {letter && app?.deal?.letter && <LetterView app={app} image={letter} onClose={() => setLetter(null)} />}
       {view && <Modal title={docName(view.doc.key)} onClose={() => setView(null)}><DocPreview k={view.doc.key} data={view.data} image={view.doc.image} /></Modal>}
     </div>
   )

@@ -63,6 +63,7 @@ export const P = {
     whyReject: () => 'I have recorded that you do not want this offer. May I know the reason?',
     rejectDone: () => 'Thank you for telling us. An officer will call you to discuss other options.',
     rejected: (n, r) => `Dear ${n}, we are unable to approve your loan application at this time.\n\nReason: ${r}\n\nYou can apply again once this is resolved.`,
+    letter: (n, a) => `Dear ${n}, all your documents are cleared. Your loan letter for *${inr(a)}* is attached.\n\nPlease download and read it. We will release the money next.`,
     disbursed: (a, d, e) => `Your loan of *${inr(a)}* has been disbursed. Your first EMI of ${inr(e)} is due on ${fmtLongDate(d)}.`,
     remind: (n, e, d) => `Dear ${n}, your EMI payment of *${inr(e)}* is due on *${fmtLongDate(d)}*. Would you like to proceed with the payment?`,
     dueInfo: (e, d) => `Your next EMI of *${inr(e)}* is due on *${fmtLongDate(d)}*.`,
@@ -112,6 +113,7 @@ export const P = {
     whyReject: () => 'Maine note kar liya hai ki aapko yeh offer nahi chahiye. Kya aap wajah bata sakte hain?',
     rejectDone: () => 'Batane ke liye dhanyavaad. Hamare officer doosre options ke liye aapko call karenge.',
     rejected: (n, r) => `${n} ji, abhi hum aapki loan application approve nahi kar pa rahe hain.\n\nWajah: ${r}\n\nYeh theek hone par aap dobara apply kar sakte hain.`,
+    letter: (n, a) => `${n} ji, aapke saare documents clear ho gaye hain. *${inr(a)}* ke loan ka letter saath mein hai.\n\nIse download karke padh lijiye. Iske baad hum paisa release karenge.`,
     disbursed: (a, d, e) => `Aapka *${inr(a)}* ka loan disburse ho gaya hai. Pehli EMI ${inr(e)}, ${fmtLongDate(d)} ko due hai.`,
     remind: (n, e, d) => `${n} ji, aapki *${inr(e)}* ki EMI *${fmtLongDate(d)}* ko due hai. Kya aap abhi payment karna chahenge?`,
     dueInfo: (e, d) => `Aapki agli EMI *${inr(e)}*, *${fmtLongDate(d)}* ko due hai.`,
@@ -161,6 +163,7 @@ export const P = {
     whyReject: () => 'मैंने दर्ज कर लिया है कि आपको यह ऑफ़र नहीं चाहिए। क्या आप कारण बता सकते हैं?',
     rejectDone: () => 'बताने के लिए धन्यवाद। हमारे अधिकारी दूसरे विकल्पों के लिए आपको कॉल करेंगे।',
     rejected: (n, r) => `${n} जी, अभी हम आपका लोन आवेदन मंज़ूर नहीं कर पा रहे हैं।\n\nकारण: ${r}\n\nयह ठीक होने पर आप दोबारा आवेदन कर सकते हैं।`,
+    letter: (n, a) => `${n} जी, आपके सभी दस्तावेज़ मंज़ूर हो गए हैं। *${inr(a)}* के लोन का पत्र साथ में है।\n\nइसे डाउनलोड करके पढ़ लीजिए। इसके बाद हम राशि जारी करेंगे।`,
     disbursed: (a, d, e) => `आपका *${inr(a)}* का लोन जारी हो गया है। पहली ईएमआई ${inr(e)}, ${fmtLongDate(d)} को देय है।`,
     remind: (n, e, d) => `${n} जी, आपकी *${inr(e)}* की ईएमआई *${fmtLongDate(d)}* को देय है। क्या आप अभी भुगतान करना चाहेंगे?`,
     dueInfo: (e, d) => `आपकी अगली ईएमआई *${inr(e)}*, *${fmtLongDate(d)}* को देय है।`,
@@ -210,6 +213,7 @@ export const P = {
     whyReject: () => 'இந்த சலுகை வேண்டாம் என்று பதிவு செய்தேன். காரணம் சொல்ல முடியுமா?',
     rejectDone: () => 'சொன்னதற்கு நன்றி. வேறு வழிகளை பேச எங்கள் அதிகாரி உங்களை அழைப்பார்.',
     rejected: (n, r) => `${n}, இப்போது உங்கள் கடன் விண்ணப்பத்தை ஒப்புக்கொள்ள முடியவில்லை.\n\nகாரணம்: ${r}\n\nஇது சரியானதும் மீண்டும் விண்ணப்பிக்கலாம்.`,
+    letter: (n, a) => `${n}, உங்கள் எல்லா ஆவணங்களும் சரிபார்க்கப்பட்டன. *${inr(a)}* கடனுக்கான கடிதம் இணைக்கப்பட்டுள்ளது.\n\nஅதை பதிவிறக்கி படியுங்கள். அதன் பிறகு பணம் வழங்கப்படும்.`,
     disbursed: (a, d, e) => `உங்கள் *${inr(a)}* கடன் வழங்கப்பட்டது. முதல் EMI ${inr(e)}, ${fmtLongDate(d)} அன்று செலுத்த வேண்டும்.`,
     remind: (n, e, d) => `${n}, உங்கள் *${inr(e)}* EMI *${fmtLongDate(d)}* அன்று செலுத்த வேண்டும். இப்போது செலுத்த விரும்புகிறீர்களா?`,
     dueInfo: (e, d) => `உங்கள் அடுத்த EMI *${inr(e)}*, கடைசி தேதி *${fmtLongDate(d)}*.`,
@@ -261,3 +265,5 @@ export const questionFor = (lang, app) => {
   if (open.includes('Manufacturing year')) out.push(Q[lang].year(app.vehicle.year, app.extracted.rc.year))
   return out.join('\n') || Q[lang].other()
 }
+
+export const LETTER_BTN = { en: 'Download letter', hin: 'Letter download karein', hi: 'पत्र डाउनलोड करें', ta: 'கடிதத்தை பதிவிறக்கவும்' }

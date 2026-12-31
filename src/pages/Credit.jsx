@@ -40,7 +40,7 @@ function FinalDecision({ app }) {
   if (rej) return <Card title="Reject application" className="decide"><RejectForm app={app} onCancel={() => setRej(false)} /></Card>
   return (
     <Card title={app.decision?.result === 'rejected' ? 'Prepare a revised offer' : 'Recommend the loan amount'} sub={`Estimated vehicle value ${inr(v.value)}. ${v.reason}`} className="decide">
-      {app.returned && <p className="callout warn returned"><b>Sent back by {app.returned.by}:</b> {app.returned.comment}</p>}
+      {app.returned && <p className="callout warn returned"><b>{app.returned.by} sent this back to you for further verification:</b> {app.returned.comment}</p>}
       <Scenarios v={v} value={pick} onPick={(s) => { setPick(s.key); setAmount(s.amount) }} />
       <InsightNote app={app} />
       <div className="form cols4">

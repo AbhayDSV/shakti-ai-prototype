@@ -11,6 +11,18 @@ export const checkingOf = (app) => (app.approval?.checkAt ? app.audit.at(-1) : n
 /** Everything signed since the credit officer's latest recommendation. */
 export const roundOf = (app) => { const l = app.audit || [], i = l.findLastIndex((e) => e.action === 'Recommended'); return i < 0 ? [] : l.slice(i) }
 export const approverOf = (app) => (app.status === 'Approval Pending' ? APPROVERS[app.approval.level - 1] : null)
+/** The officer just before the current approver. A case that is sent back goes to them. */
+export const previousOf = (app) => (app.approval?.level > 1 ? APPROVERS[app.approval.level - 2] : app.creditOfficer)
+/** Where each officer stands in this round. Sending a case back reopens the earlier decision. */
+export const standingOf = (app) => {
+  const order = [app.creditOfficer, ...APPROVERS], done = {}, sent = {}
+  roundOf(app).forEach((e) => {
+    if (e.action !== 'Sent back') { done[e.officer] = e; delete sent[e.officer]; return }
+    order.slice(order.indexOf(e.to)).forEach((n) => { delete done[n] })
+    sent[e.officer] = e; delete sent[e.to]
+  })
+  return { done, sent }
+}
 /** Why the Chief Credit Officer must also approve. An empty list means two levels are enough. */
 export const thirdLevelReasons = (app) => {
   const o = app.offer, v = app.valuation?.result
